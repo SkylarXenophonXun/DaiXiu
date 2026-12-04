@@ -1,0 +1,19 @@
+# Python & PyInstaller build artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+build/
+dist/
+*.spec
+
+# Local user overrides & exported config files (may contain API keys)
+daixiu-custom.html
+*-config-*.json
+*.local.json
+.env
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

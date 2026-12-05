@@ -46,6 +46,7 @@ _active_window = None
 _active_server = None
 _win_subclass_ref = None
 _win_hwnd = 0
+_native_drag_enabled = False
 _update_lock = threading.Lock()
 _update_state = {
     "state": "idle",
@@ -266,6 +267,7 @@ class DaiXiuHandler(BaseHTTPRequestHandler):
                     "ok": True,
                     "frameless": True,
                     "maximized": _is_window_maximized(),
+                    "nativeDrag": bool(_native_drag_enabled),
                 },
             )
             return
@@ -1347,6 +1349,36 @@ def _setup_win32_frameless_snap() -> None:
         _apply()
 
 
+def _enable_webview2_nonclient_drag() -> None:
+    global _native_drag_enabled
+    if os.name != "nt" or _active_window is None or getattr(_active_window, "native", None) is None:
+        return
+    form = _active_window.native
+
+    def _apply() -> None:
+        global _native_drag_enabled
+        try:
+            wv = getattr(form, "webview", None)
+            if wv is None and getattr(form, "browser", None) is not None:
+                wv = getattr(form.browser, "webview", None)
+            core = getattr(wv, "CoreWebView2", None) if wv is not None else None
+            settings = getattr(core, "Settings", None) if core is not None else None
+            if settings is not None and hasattr(settings, "IsNonClientRegionSupportEnabled"):
+                settings.IsNonClientRegionSupportEnabled = True
+                _native_drag_enabled = True
+        except Exception:
+            pass
+
+    try:
+        if getattr(form, "InvokeRequired", False):
+            import System  # type: ignore
+            form.Invoke(System.Action(_apply))
+        else:
+            _apply()
+    except Exception:
+        _apply()
+
+
 def main() -> None:
     global _active_server, _active_window
     srv, port = start_local_server()
@@ -1370,6 +1402,7 @@ def main() -> None:
         )
         _active_window = win
         win.events.shown += _setup_win32_frameless_snap
+        win.events.loaded += _enable_webview2_nonclient_drag
         webview.start(gui="edgechromium", private_mode=False, storage_path=storage_dir)
     finally:
         try:

@@ -14,7 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import requests
 import webview
 
-APP_VERSION = "1.1.1"
+APP_VERSION = "1.1.2"
 GITHUB_REPO = "SkylarXenophonXun/DaiXiu"
 GITHUB_RELEASES_API = f"https://api.github.com/repos/{GITHUB_REPO}/releases/latest"
 GITHUB_RELEASES_PAGE = f"https://github.com/{GITHUB_REPO}/releases"
@@ -551,32 +551,91 @@ class DaiXiuHandler(BaseHTTPRequestHandler):
 
         upd_dir = _update_dir()
         ps1_path = os.path.join(upd_dir, "apply_update.ps1")
+        log_path = os.path.join(upd_dir, "update.log")
         staged_ps = staged.replace("'", "''")
         target_ps = target_exe.replace("'", "''")
+        target_dir_ps = target_dir.replace("'", "''")
+        log_ps = log_path.replace("'", "''")
+        old_pid = os.getpid()
         ps_script = f"""$ErrorActionPreference = 'Stop'
 $NewExe = '{staged_ps}'
 $Target = '{target_ps}'
-for ($i = 0; $i -lt 80; $i++) {{
+$TargetDir = '{target_dir_ps}'
+$LogFile = '{log_ps}'
+function Write-Log($msg) {{
+  try {{ Add-Content -LiteralPath $LogFile -Value ("[" + (Get-Date -Format 'HH:mm:ss') + "] " + $msg) -Encoding UTF8 }} catch {{}}
+}}
+Write-Log "Updater started (old pid={old_pid})"
+try {{ Wait-Process -Id {old_pid} -Timeout 10 -ErrorAction SilentlyContinue }} catch {{}}
+Start-Sleep -Milliseconds 400
+$copied = $false
+for ($i = 0; $i -lt 100; $i++) {{
   try {{
     Copy-Item -LiteralPath $NewExe -Destination $Target -Force -ErrorAction Stop
-    Remove-Item -LiteralPath $NewExe -Force -ErrorAction SilentlyContinue
-    Start-Process -FilePath $Target
+    $copied = $true
+    Write-Log "Replaced $Target on attempt $($i + 1)"
     break
   }} catch {{
     Start-Sleep -Milliseconds 300
   }}
+}}
+if ($copied) {{
+  Remove-Item -LiteralPath $NewExe -Force -ErrorAction SilentlyContinue
+  try {{
+    Start-Process -FilePath $Target -WorkingDirectory $TargetDir
+    Write-Log "Relaunched $Target"
+  }} catch {{
+    Write-Log ("Relaunch failed: " + $_.Exception.Message)
+  }}
+}} else {{
+  Write-Log "Failed to replace $Target after 100 attempts"
 }}
 Remove-Item -LiteralPath $MyInvocation.MyCommand.Path -Force -ErrorAction SilentlyContinue
 """
         with open(ps1_path, "w", encoding="utf-8-sig") as sf:
             sf.write(ps_script)
 
-        flags = getattr(subprocess, "CREATE_NO_WINDOW", 0) | getattr(subprocess, "DETACHED_PROCESS", 0)
-        subprocess.Popen(
-            ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", ps1_path],
-            creationflags=flags,
-            close_fds=True,
-        )
+        clean_env = {
+            k: v for k, v in os.environ.items()
+            if not k.upper().startswith(("_PYI_", "_MEI", "PYINSTALLER"))
+            and k.upper() not in ("PYTHONHOME", "PYTHONPATH")
+        }
+        ps_cmd = [
+            "powershell.exe",
+            "-NoProfile",
+            "-ExecutionPolicy",
+            "Bypass",
+            "-WindowStyle",
+            "Hidden",
+            "-File",
+            ps1_path,
+        ]
+        create_no_window = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)
+        create_new_group = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0x00000200)
+        create_breakaway = getattr(subprocess, "CREATE_BREAKAWAY_FROM_JOB", 0x01000000)
+        launched = False
+        for flags in (
+            create_no_window | create_new_group | create_breakaway,
+            create_no_window | create_new_group,
+        ):
+            try:
+                subprocess.Popen(
+                    ps_cmd,
+                    cwd=upd_dir,
+                    env=clean_env,
+                    stdin=subprocess.DEVNULL,
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    creationflags=flags,
+                    close_fds=True,
+                )
+                launched = True
+                break
+            except OSError:
+                continue
+        if not launched:
+            self._send_json(500, {"ok": False, "error": "无法启动后台更新进程，请手动从发布页下载覆盖"})
+            return
         with _update_lock:
             _update_state["state"] = "applying"
             _update_state["message"] = "正在重启并替换为新版本…"

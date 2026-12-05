@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>DaiXiu 1.1.2 · 全模型 AI 代修图工作台</title>
+<title>DaiXiu 1.1.3 · 全模型 AI 代修图工作台</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%235ac8fa'/%3E%3Cstop offset='48%25' stop-color='%230a84ff'/%3E%3Cstop offset='100%25' stop-color='%23bf5af2'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='18' fill='url(%23g)'/%3E%3Ccircle cx='32' cy='32' r='16' fill='none' stroke='white' stroke-opacity='.45' stroke-width='2'/%3E%3Cpath d='M32 14l4 14 14 4-14 4-4 14-4-14-14-4 14-4z' fill='white'/%3E%3C/svg%3E">
 <style>
   :root {
@@ -178,7 +178,7 @@
     position: relative; z-index: 1;
     height: 100dvh;
     display: flex; flex-direction: column;
-    padding: 12px 16px 14px;
+    padding: 7px 11px 9px;
     gap: 12px;
   }
 
@@ -224,7 +224,22 @@
     flex: none;
     z-index: 40;
     min-width: 0;
+    margin-top: -7px;
+    padding-top: 7px;
+    -webkit-app-region: drag;
+    app-region: drag;
     user-select: none;
+  }
+  .top-dock button,
+  .top-dock input,
+  .top-dock select,
+  .top-dock textarea,
+  .top-dock a,
+  .top-dock .popover,
+  .top-dock .switcher-wrap,
+  .top-dock .mode-seg {
+    -webkit-app-region: no-drag;
+    app-region: no-drag;
   }
   .island {
     height: 48px; border-radius: 999px;
@@ -1441,7 +1456,7 @@
       </div>
       <div class="brand-word">
         <strong>DaiXiu</strong>
-        <span class="brand-tag">1.1.2</span>
+        <span class="brand-tag">1.1.3</span>
       </div>
     </div>
 
@@ -2177,7 +2192,7 @@
     <div class="set-body">
       <div class="upd-ver-row">
         <div class="upd-ver-nums">
-          <span>当前版本：<span id="updCurVer" class="tnum">v1.1.2</span></span>
+          <span>当前版本：<span id="updCurVer" class="tnum">v1.1.3</span></span>
           <span style="color:var(--text-3)">→</span>
           <span>最新版本：<span id="updLatestVer" class="tnum">检查中…</span></span>
         </div>
@@ -2831,6 +2846,11 @@
       : '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>';
     $('themeBtn').title = appCfg.theme === 'dark' ? '当前：暗房模式（点击切换陶瓷浅色）' : '当前：陶瓷浅色（点击切换暗房模式）';
     saveStore();
+    fetch('/__window/theme', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ theme: appCfg.theme })
+    }).catch(() => {});
   }
 
   function applyBrandAurora() {
@@ -6316,7 +6336,7 @@
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       const data = await resp.json();
       updaterState.info = data;
-      $('updCurVer').textContent = 'v' + (data.currentVersion || '1.1.2');
+      $('updCurVer').textContent = 'v' + (data.currentVersion || '1.1.3');
       if (data.ok && data.hasUpdate) {
         $('updateBtn').classList.add('has-upd');
         $('updateBtnText').textContent = `v${data.latestVersion} 可用`;
@@ -6339,7 +6359,7 @@
 
   function renderUpdateInfo(data) {
     if (!data) return;
-    $('updCurVer').textContent = 'v' + (data.currentVersion || '1.1.2');
+    $('updCurVer').textContent = 'v' + (data.currentVersion || '1.1.3');
     if (!data.ok) {
       $('updLatestVer').textContent = '检查失败';
       $('updStatusPill').textContent = '网络异常';
@@ -6523,8 +6543,11 @@
     setStatus(`已清除「${p.name.split('（')[0]}」的本地余额校准`, '');
   };
 
-  /* Native Frameless Window Controls & Topbar Drag */
+  /* Native Frameless Window Controls, Native Drag/Snap & Edge Resize */
+  let _winMaximized = false;
+  let _nativeDragOk = false;
   function setWinMaxVisual(isMax) {
+    _winMaximized = !!isMax;
     const btn = $('winMaxBtn');
     const ico = $('winMaxIcon');
     if (!btn || !ico) return;
@@ -6541,9 +6564,37 @@
       if (d && d.frameless) {
         $('winControls').classList.remove('hidden');
         setWinMaxVisual(!!d.maximized);
+        _nativeDragOk = !!d.nativeDrag;
       }
     } catch {}
   }
+  function triggerNativeHit(hit) {
+    if (!hit) return;
+    if (window.chrome && window.chrome.webview && typeof window.chrome.webview.postMessage === 'function') {
+      window.chrome.webview.postMessage(JSON.stringify({ type: 'win_hit', hit }));
+      return;
+    }
+    fetch('/__window/hit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ hit })
+    }).catch(() => {});
+  }
+  function getInnerResizeHit(e) {
+    if (_winMaximized) return null;
+    const w = window.innerWidth, h = window.innerHeight;
+    const x = e.clientX, y = e.clientY;
+    const edge = 6, corner = 12;
+    const onL = x <= edge, onR = x >= w - edge, onB = y >= h - edge;
+    const inCL = x <= corner, inCR = x >= w - corner, inCB = y >= h - corner;
+    if ((onB && inCL) || (onL && inCB)) return { hit: 16, cur: 'nesw-resize' };
+    if ((onB && inCR) || (onR && inCB)) return { hit: 17, cur: 'nwse-resize' };
+    if (onL) return { hit: 10, cur: 'ew-resize' };
+    if (onR) return { hit: 11, cur: 'ew-resize' };
+    if (onB) return { hit: 15, cur: 'ns-resize' };
+    return null;
+  }
+
   $('winMinBtn').onclick = () => fetch('/__window/minimize', { method: 'POST' }).catch(() => {});
   $('winMaxBtn').onclick = async () => {
     try {
@@ -6555,14 +6606,26 @@
   $('winCloseBtn').onclick = () => fetch('/__window/close', { method: 'POST' }).catch(() => {});
 
   const _isInteractiveTopTarget = el => !!(el && el.closest('button, input, textarea, select, a, .popover, .switcher-wrap, .mode-seg'));
+  document.addEventListener('mousemove', e => {
+    const rHit = getInnerResizeHit(e);
+    document.documentElement.style.cursor = rHit ? rHit.cur : '';
+  }, { passive: true });
   document.addEventListener('mousedown', e => {
-    if (e.button !== 0 || e.detail >= 2) return;
-    const inTopZone = e.clientY <= 66 || !!(e.target && e.target.closest('.top-dock'));
+    if (e.button !== 0) return;
+    const rHit = getInnerResizeHit(e);
+    if (rHit) {
+      e.preventDefault();
+      triggerNativeHit(rHit.hit);
+      return;
+    }
+    if (e.detail >= 2 || _nativeDragOk) return;
+    const inTopZone = e.clientY <= 60 || !!(e.target && e.target.closest('.top-dock'));
     if (!inTopZone || _isInteractiveTopTarget(e.target)) return;
-    fetch('/__window/drag', { method: 'POST' }).catch(() => {});
+    triggerNativeHit(2);
   });
   document.addEventListener('dblclick', e => {
-    const inTopZone = e.clientY <= 66 || !!(e.target && e.target.closest('.top-dock'));
+    if (_nativeDragOk) return;
+    const inTopZone = e.clientY <= 60 || !!(e.target && e.target.closest('.top-dock'));
     if (!inTopZone || _isInteractiveTopTarget(e.target)) return;
     $('winMaxBtn').click();
   });

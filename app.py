@@ -16,7 +16,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import requests
 import webview
 
-APP_VERSION = "1.1.2"
+APP_VERSION = "1.1.3"
 GITHUB_REPO = "SkylarXenophonXun/DaiXiu"
 GITHUB_RELEASES_API = f"https://api.github.com/repos/{GITHUB_REPO}/releases/latest"
 GITHUB_RELEASES_PAGE = f"https://github.com/{GITHUB_REPO}/releases"
@@ -309,7 +309,21 @@ class DaiXiuHandler(BaseHTTPRequestHandler):
             self._send_json(200, _window_action("close"))
             return
         if path == "/__window/drag":
-            self._send_json(200, _window_action("drag"))
+            self._send_json(200, _window_action("hit", 2))
+            return
+        if path == "/__window/hit":
+            body = self._read_json_body(max_bytes=1024)
+            if body is None:
+                return
+            hit = int(body.get("hit") or 0)
+            self._send_json(200, _window_action("hit", hit))
+            return
+        if path == "/__window/theme":
+            body = self._read_json_body(max_bytes=1024)
+            if body is None:
+                return
+            _set_window_theme(str(body.get("theme") or "dark"))
+            self._send_json(200, {"ok": True})
             return
         if path == "/__balance/query":
             self._handle_balance_query()
@@ -1145,7 +1159,75 @@ def _is_window_maximized() -> bool:
         return False
 
 
-def _window_action(action: str) -> dict:
+def _invoke_ui(fn) -> None:
+    if _active_window is None or getattr(_active_window, "native", None) is None:
+        return
+    form = _active_window.native
+    try:
+        if getattr(form, "InvokeRequired", False):
+            import System  # type: ignore
+            form.Invoke(System.Action(fn))
+        else:
+            fn()
+    except Exception:
+        try:
+            fn()
+        except Exception:
+            pass
+
+
+def _begin_native_hit(hit_code: int) -> None:
+    if os.name != "nt" or hit_code not in (2, 10, 11, 12, 13, 14, 15, 16, 17):
+        return
+    hwnd = _get_window_hwnd()
+    if not hwnd:
+        return
+
+    def _run() -> None:
+        try:
+            user32 = ctypes.windll.user32
+            h = wintypes.HWND(hwnd)
+
+            class POINT(ctypes.Structure):
+                _fields_ = [("x", ctypes.c_long), ("y", ctypes.c_long)]
+
+            pt = POINT()
+            user32.GetCursorPos.argtypes = [ctypes.POINTER(POINT)]
+            user32.PostMessageW.argtypes = [wintypes.HWND, ctypes.c_uint, wintypes.WPARAM, wintypes.LPARAM]
+            lp = 0
+            if user32.GetCursorPos(ctypes.byref(pt)):
+                lp = ((pt.y & 0xFFFF) << 16) | (pt.x & 0xFFFF)
+            user32.ReleaseCapture()
+            user32.PostMessageW(h, 0x00A1, wintypes.WPARAM(hit_code), wintypes.LPARAM(lp))  # WM_NCLBUTTONDOWN
+        except Exception:
+            pass
+
+    _invoke_ui(_run)
+
+
+def _set_window_theme(theme: str) -> None:
+    if os.name != "nt" or _active_window is None or getattr(_active_window, "native", None) is None:
+        return
+    is_light = (theme or "").strip().lower() == "light"
+    form = _active_window.native
+
+    def _apply() -> None:
+        try:
+            from System.Drawing import ColorTranslator  # type: ignore
+            form.BackColor = ColorTranslator.FromHtml("#eef0f5" if is_light else "#050507")
+            hwnd = _get_window_hwnd()
+            if hwnd:
+                dark_val = ctypes.c_int(0 if is_light else 1)
+                ctypes.windll.dwmapi.DwmSetWindowAttribute(
+                    wintypes.HWND(hwnd), 20, ctypes.byref(dark_val), ctypes.sizeof(dark_val)
+                )
+        except Exception:
+            pass
+
+    _invoke_ui(_apply)
+
+
+def _window_action(action: str, hit_code: int = 2) -> dict:
     hwnd = _get_window_hwnd()
     if os.name == "nt" and hwnd:
         user32 = ctypes.windll.user32
@@ -1160,71 +1242,8 @@ def _window_action(action: str) -> dict:
                     return {"ok": True, "maximized": False}
                 user32.ShowWindow(h, 3)  # SW_MAXIMIZE
                 return {"ok": True, "maximized": True}
-            if action == "drag":
-                def _drag_loop() -> None:
-                    try:
-                        class POINT(ctypes.Structure):
-                            _fields_ = [("x", ctypes.c_long), ("y", ctypes.c_long)]
-                        user32.GetCursorPos.argtypes = [ctypes.POINTER(POINT)]
-                        user32.GetWindowRect.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.RECT)]
-                        user32.GetAsyncKeyState.argtypes = [ctypes.c_int]
-                        user32.GetAsyncKeyState.restype = ctypes.c_short
-                        user32.SetWindowPos.argtypes = [
-                            wintypes.HWND, wintypes.HWND,
-                            ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, wintypes.UINT,
-                        ]
-                        start_pt = POINT()
-                        cur_pt = POINT()
-                        start_rect = wintypes.RECT()
-                        if not user32.GetCursorPos(ctypes.byref(start_pt)):
-                            return
-                        if not user32.GetWindowRect(h, ctypes.byref(start_rect)):
-                            return
-                        was_max = bool(user32.IsZoomed(h))
-                        last_x, last_y = start_rect.left, start_rect.top
-                        SWP_MOVE = 0x0001 | 0x0004 | 0x0010
-                        SWP_POS_SIZE = 0x0004 | 0x0010
-                        t0 = time.monotonic()
-                        moved = False
-                        while (user32.GetAsyncKeyState(0x01) & 0x8000) and (time.monotonic() - t0 < 30.0):
-                            if not user32.GetCursorPos(ctypes.byref(cur_pt)):
-                                break
-                            dx = cur_pt.x - start_pt.x
-                            dy = cur_pt.y - start_pt.y
-                            if not moved and abs(dx) < 3 and abs(dy) < 3:
-                                time.sleep(0.006)
-                                continue
-                            if was_max and not moved:
-                                user32.ShowWindow(h, 9)  # SW_RESTORE
-                                time.sleep(0.02)
-                                user32.GetWindowRect(h, ctypes.byref(start_rect))
-                                w = start_rect.right - start_rect.left
-                                start_rect.left = cur_pt.x - w // 2
-                                start_rect.top = max(0, cur_pt.y - 24)
-                                start_pt.x, start_pt.y = cur_pt.x, cur_pt.y
-                                dx, dy = 0, 0
-                                was_max = False
-                            moved = True
-                            nx = start_rect.left + dx
-                            ny = start_rect.top + dy
-                            if nx != last_x or ny != last_y:
-                                user32.SetWindowPos(h, wintypes.HWND(0), nx, ny, 0, 0, SWP_MOVE)
-                                last_x, last_y = nx, ny
-                            time.sleep(0.006)
-                        if moved and user32.GetCursorPos(ctypes.byref(cur_pt)):
-                            wa = wintypes.RECT()
-                            if user32.SystemParametersInfoW(0x0030, 0, ctypes.byref(wa), 0):
-                                ww = wa.right - wa.left
-                                wh = wa.bottom - wa.top
-                                if cur_pt.y <= wa.top + 4:
-                                    user32.ShowWindow(h, 3)  # Maximize
-                                elif cur_pt.x <= wa.left + 4:
-                                    user32.SetWindowPos(h, wintypes.HWND(0), wa.left, wa.top, ww // 2, wh, SWP_POS_SIZE)
-                                elif cur_pt.x >= wa.right - 4:
-                                    user32.SetWindowPos(h, wintypes.HWND(0), wa.left + ww // 2, wa.top, ww - ww // 2, wh, SWP_POS_SIZE)
-                    except Exception:
-                        pass
-                threading.Thread(target=_drag_loop, daemon=True).start()
+            if action == "hit":
+                _begin_native_hit(hit_code)
                 return {"ok": True}
             if action == "close":
                 def _close_later() -> None:
@@ -1260,7 +1279,7 @@ def _window_action(action: str) -> dict:
 
 
 def _setup_win32_frameless_snap() -> None:
-    global _win_subclass_ref
+    global _win_subclass_ref, _native_drag_enabled
     if os.name != "nt":
         return
     if _active_window is None or getattr(_active_window, "native", None) is None:
@@ -1268,11 +1287,12 @@ def _setup_win32_frameless_snap() -> None:
     form = _active_window.native
 
     def _apply() -> None:
-        global _win_subclass_ref
+        global _win_subclass_ref, _native_drag_enabled
         hwnd = _get_window_hwnd()
         if not hwnd:
             return
         try:
+            import System.Windows.Forms as WinForms  # type: ignore
             user32 = ctypes.windll.user32
             dwmapi = ctypes.windll.dwmapi
             comctl32 = ctypes.windll.comctl32
@@ -1317,6 +1337,28 @@ def _setup_win32_frameless_snap() -> None:
             comctl32.DefSubclassProc.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
             comctl32.DefSubclassProc.restype = LRESULT
 
+            try:
+                dpi = float(user32.GetDpiForWindow(wintypes.HWND(hwnd)))
+            except Exception:
+                dpi = 96.0
+            scale = max(1.0, dpi / 96.0)
+            resize_pad = max(5, int(round(5 * scale)))
+            edge_b = max(7, int(round(7 * scale)))
+            corner_b = edge_b * 2
+
+            def _sync_padding(*_args) -> None:
+                try:
+                    is_max = bool(user32.IsZoomed(wintypes.HWND(hwnd)))
+                    target = 0 if is_max else resize_pad
+                    if form.Padding.Left != target:
+                        form.Padding = WinForms.Padding(target)
+                        form.PerformLayout()
+                except Exception:
+                    pass
+
+            _sync_padding()
+            form.Resize += _sync_padding
+
             WM_NCDESTROY = 0x0082
             WM_NCCALCSIZE = 0x0083
             WM_NCHITTEST = 0x0084
@@ -1341,18 +1383,21 @@ def _setup_win32_frameless_snap() -> None:
                     y = ctypes.c_short((lparam >> 16) & 0xFFFF).value
                     rect = wintypes.RECT()
                     if user32.GetWindowRect(w_hwnd, ctypes.byref(rect)):
-                        b = 6
-                        on_l = x < rect.left + b
-                        on_r = x >= rect.right - b
-                        on_t = y < rect.top + b
-                        on_b = y >= rect.bottom - b
-                        if on_t and on_l:
+                        on_l = x < rect.left + edge_b
+                        on_r = x >= rect.right - edge_b
+                        on_t = y < rect.top + edge_b
+                        on_b = y >= rect.bottom - edge_b
+                        in_cl = x < rect.left + corner_b
+                        in_cr = x >= rect.right - corner_b
+                        in_ct = y < rect.top + corner_b
+                        in_cb = y >= rect.bottom - corner_b
+                        if (on_t and in_cl) or (on_l and in_ct):
                             return 13  # HTTOPLEFT
-                        if on_t and on_r:
+                        if (on_t and in_cr) or (on_r and in_ct):
                             return 14  # HTTOPRIGHT
-                        if on_b and on_l:
+                        if (on_b and in_cl) or (on_l and in_cb):
                             return 16  # HTBOTTOMLEFT
-                        if on_b and on_r:
+                        if (on_b and in_cr) or (on_r and in_cb):
                             return 17  # HTBOTTOMRIGHT
                         if on_l:
                             return 10  # HTLEFT
@@ -1388,7 +1433,6 @@ def _setup_win32_frameless_snap() -> None:
                 style |= WS_MINIMIZEBOX | WS_MAXIMIZEBOX
             set_window_long(h, GWL_STYLE, style)
 
-            # Dark mode DWM attribute + Windows 11 native rounded corners & drop shadow
             dark_val = ctypes.c_int(1)
             dwmapi.DwmSetWindowAttribute(h, 20, ctypes.byref(dark_val), ctypes.sizeof(dark_val))
             corner_pref = ctypes.c_int(2)
@@ -1398,47 +1442,61 @@ def _setup_win32_frameless_snap() -> None:
 
             SWP_FLAGS = 0x0020 | 0x0002 | 0x0001 | 0x0004 | 0x0010
             user32.SetWindowPos(h, 0, 0, 0, 0, 0, SWP_FLAGS)
-        except Exception:
-            pass
 
-    try:
-        if getattr(form, "InvokeRequired", False):
-            import System  # type: ignore
-            form.Invoke(System.Action(_apply))
-        else:
-            _apply()
-    except Exception:
-        _apply()
-
-
-def _enable_webview2_nonclient_drag() -> None:
-    global _native_drag_enabled
-    if os.name != "nt" or _active_window is None or getattr(_active_window, "native", None) is None:
-        return
-    form = _active_window.native
-
-    def _apply() -> None:
-        global _native_drag_enabled
-        try:
+            # Hook WebView2 CoreWebView2: enable native CSS app-region drag + direct UI-thread edge resize
             wv = getattr(form, "webview", None)
             if wv is None and getattr(form, "browser", None) is not None:
                 wv = getattr(form.browser, "webview", None)
-            core = getattr(wv, "CoreWebView2", None) if wv is not None else None
-            settings = getattr(core, "Settings", None) if core is not None else None
-            if settings is not None and hasattr(settings, "IsNonClientRegionSupportEnabled"):
-                settings.IsNonClientRegionSupportEnabled = True
-                _native_drag_enabled = True
+
+            def _on_web_msg(_sender, args) -> None:
+                try:
+                    raw = args.TryGetWebMessageAsString()
+                    if not raw:
+                        return
+                    msg_obj = json.loads(raw)
+                    if isinstance(msg_obj, dict) and msg_obj.get("type") == "win_hit":
+                        _begin_native_hit(int(msg_obj.get("hit") or 0))
+                except Exception:
+                    pass
+
+            def _bind_core(core) -> None:
+                global _native_drag_enabled
+                if core is None:
+                    return
+                try:
+                    if not getattr(core, "_daixiu_msg_bound", False):
+                        core.WebMessageReceived += _on_web_msg
+                        core._daixiu_msg_bound = True
+                except Exception:
+                    pass
+                try:
+                    settings = core.Settings
+                    if hasattr(settings, "IsNonClientRegionSupportEnabled"):
+                        was_enabled = bool(settings.IsNonClientRegionSupportEnabled)
+                        if not was_enabled:
+                            settings.IsNonClientRegionSupportEnabled = True
+                            _native_drag_enabled = True
+                            core.Reload()
+                        else:
+                            _native_drag_enabled = True
+                except Exception:
+                    pass
+
+            if wv is not None:
+                if getattr(wv, "CoreWebView2", None) is not None:
+                    _bind_core(wv.CoreWebView2)
+                else:
+                    def _on_wv_init(_s, e) -> None:
+                        try:
+                            if e.IsSuccess and getattr(wv, "CoreWebView2", None) is not None:
+                                _bind_core(wv.CoreWebView2)
+                        except Exception:
+                            pass
+                    wv.CoreWebView2InitializationCompleted += _on_wv_init
         except Exception:
             pass
 
-    try:
-        if getattr(form, "InvokeRequired", False):
-            import System  # type: ignore
-            form.Invoke(System.Action(_apply))
-        else:
-            _apply()
-    except Exception:
-        _apply()
+    _invoke_ui(_apply)
 
 
 def main() -> None:

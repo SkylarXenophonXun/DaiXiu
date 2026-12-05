@@ -1,3 +1,5 @@
+import ctypes
+from ctypes import wintypes
 import json
 import os
 import re
@@ -42,6 +44,8 @@ PREFERRED_PORTS = list(range(18421, 18441))
 
 _active_window = None
 _active_server = None
+_win_subclass_ref = None
+_win_hwnd = 0
 _update_lock = threading.Lock()
 _update_state = {
     "state": "idle",
@@ -255,6 +259,16 @@ class DaiXiuHandler(BaseHTTPRequestHandler):
                 },
             )
             return
+        if parsed.path == "/__window/state":
+            self._send_json(
+                200,
+                {
+                    "ok": True,
+                    "frameless": True,
+                    "maximized": _is_window_maximized(),
+                },
+            )
+            return
         if parsed.path == "/__update/check":
             self._handle_update_check(parsed)
             return
@@ -283,6 +297,18 @@ class DaiXiuHandler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         path = urllib.parse.urlparse(self.path).path
+        if path == "/__window/minimize":
+            self._send_json(200, _window_action("minimize"))
+            return
+        if path == "/__window/toggle_max":
+            self._send_json(200, _window_action("toggle_max"))
+            return
+        if path == "/__window/close":
+            self._send_json(200, _window_action("close"))
+            return
+        if path == "/__window/drag":
+            self._send_json(200, _window_action("drag"))
+            return
         if path == "/__balance/query":
             self._handle_balance_query()
             return
@@ -1092,6 +1118,214 @@ def start_local_server() -> tuple[ThreadingHTTPServer, int]:
     raise RuntimeError(f"无法绑定本地端口: {last_err}")
 
 
+def _get_window_hwnd() -> int:
+    global _win_hwnd
+    if _win_hwnd:
+        return _win_hwnd
+    try:
+        if _active_window is not None and getattr(_active_window, "native", None) is not None:
+            _win_hwnd = int(_active_window.native.Handle.ToInt64())
+            return _win_hwnd
+    except Exception:
+        pass
+    return 0
+
+
+def _is_window_maximized() -> bool:
+    if os.name != "nt":
+        return False
+    hwnd = _get_window_hwnd()
+    if not hwnd:
+        return False
+    try:
+        return bool(ctypes.windll.user32.IsZoomed(wintypes.HWND(hwnd)))
+    except Exception:
+        return False
+
+
+def _window_action(action: str) -> dict:
+    hwnd = _get_window_hwnd()
+    if os.name == "nt" and hwnd:
+        user32 = ctypes.windll.user32
+        h = wintypes.HWND(hwnd)
+        try:
+            if action == "minimize":
+                user32.ShowWindow(h, 6)  # SW_MINIMIZE
+                return {"ok": True}
+            if action == "toggle_max":
+                if user32.IsZoomed(h):
+                    user32.ShowWindow(h, 9)  # SW_RESTORE
+                    return {"ok": True, "maximized": False}
+                user32.ShowWindow(h, 3)  # SW_MAXIMIZE
+                return {"ok": True, "maximized": True}
+            if action == "drag":
+                user32.ReleaseCapture()
+                user32.PostMessageW(h, 0x00A1, 2, 0)  # WM_NCLBUTTONDOWN, HTCAPTION
+                return {"ok": True}
+            if action == "close":
+                def _close_later() -> None:
+                    time.sleep(0.05)
+                    try:
+                        user32.PostMessageW(h, 0x0010, 0, 0)  # WM_CLOSE
+                    except Exception:
+                        try:
+                            if _active_window is not None:
+                                _active_window.destroy()
+                        except Exception:
+                            pass
+                threading.Thread(target=_close_later, daemon=True).start()
+                return {"ok": True}
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+    try:
+        if _active_window is None:
+            return {"ok": False, "error": "window not ready"}
+        if action == "minimize":
+            _active_window.minimize()
+            return {"ok": True}
+        if action == "toggle_max":
+            _active_window.maximize()
+            return {"ok": True, "maximized": True}
+        if action == "close":
+            threading.Thread(target=_active_window.destroy, daemon=True).start()
+            return {"ok": True}
+    except Exception as exc:
+        return {"ok": False, "error": str(exc)}
+    return {"ok": True}
+
+
+def _setup_win32_frameless_snap() -> None:
+    global _win_subclass_ref
+    if os.name != "nt":
+        return
+    hwnd = _get_window_hwnd()
+    if not hwnd:
+        return
+    try:
+        user32 = ctypes.windll.user32
+        dwmapi = ctypes.windll.dwmapi
+        comctl32 = ctypes.windll.comctl32
+
+        is_64 = ctypes.sizeof(ctypes.c_void_p) == 8
+        LONG_PTR = ctypes.c_longlong if is_64 else ctypes.c_long
+        UINT_PTR = ctypes.c_ulonglong if is_64 else ctypes.c_ulong
+        LRESULT = LONG_PTR
+
+        get_window_long = user32.GetWindowLongPtrW if is_64 else user32.GetWindowLongW
+        set_window_long = user32.SetWindowLongPtrW if is_64 else user32.SetWindowLongW
+        get_window_long.argtypes = [wintypes.HWND, ctypes.c_int]
+        get_window_long.restype = LONG_PTR
+        set_window_long.argtypes = [wintypes.HWND, ctypes.c_int, LONG_PTR]
+        set_window_long.restype = LONG_PTR
+
+        GWL_STYLE = -16
+        WS_CAPTION = 0x00C00000
+        WS_THICKFRAME = 0x00040000
+        WS_MINIMIZEBOX = 0x00020000
+        WS_MAXIMIZEBOX = 0x00010000
+        WS_SYSMENU = 0x00080000
+
+        h = wintypes.HWND(hwnd)
+        style = int(get_window_long(h, GWL_STYLE))
+        style |= WS_CAPTION | WS_THICKFRAME | WS_MINIMIZEBOX | WS_MAXIMIZEBOX | WS_SYSMENU
+        set_window_long(h, GWL_STYLE, style)
+
+        class MARGINS(ctypes.Structure):
+            _fields_ = [
+                ("cxLeftWidth", ctypes.c_int),
+                ("cxRightWidth", ctypes.c_int),
+                ("cyTopHeight", ctypes.c_int),
+                ("cyBottomHeight", ctypes.c_int),
+            ]
+
+        class NCCALCSIZE_PARAMS(ctypes.Structure):
+            _fields_ = [("rgrc", wintypes.RECT * 3), ("lppos", ctypes.c_void_p)]
+
+        SUBCLASSPROC = ctypes.WINFUNCTYPE(
+            LRESULT,
+            wintypes.HWND,
+            wintypes.UINT,
+            wintypes.WPARAM,
+            wintypes.LPARAM,
+            UINT_PTR,
+            UINT_PTR,
+        )
+
+        comctl32.SetWindowSubclass.argtypes = [wintypes.HWND, SUBCLASSPROC, UINT_PTR, UINT_PTR]
+        comctl32.SetWindowSubclass.restype = wintypes.BOOL
+        comctl32.RemoveWindowSubclass.argtypes = [wintypes.HWND, SUBCLASSPROC, UINT_PTR]
+        comctl32.RemoveWindowSubclass.restype = wintypes.BOOL
+        comctl32.DefSubclassProc.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
+        comctl32.DefSubclassProc.restype = LRESULT
+
+        WM_NCDESTROY = 0x0082
+        WM_NCCALCSIZE = 0x0083
+        WM_NCHITTEST = 0x0084
+        SM_CXSIZEFRAME = 32
+        SM_CYSIZEFRAME = 33
+        SM_CXPADDEDBORDER = 92
+
+        def _wnd_proc(w_hwnd, msg, wparam, lparam, uid, ref_data):
+            if msg == WM_NCCALCSIZE and wparam:
+                if user32.IsZoomed(w_hwnd):
+                    params = ctypes.cast(lparam, ctypes.POINTER(NCCALCSIZE_PARAMS)).contents
+                    pad = user32.GetSystemMetrics(SM_CXPADDEDBORDER)
+                    fx = user32.GetSystemMetrics(SM_CXSIZEFRAME) + pad
+                    fy = user32.GetSystemMetrics(SM_CYSIZEFRAME) + pad
+                    params.rgrc[0].left += fx
+                    params.rgrc[0].top += fy
+                    params.rgrc[0].right -= fx
+                    params.rgrc[0].bottom -= fy
+                return 0
+            if msg == WM_NCHITTEST and not user32.IsZoomed(w_hwnd):
+                x = ctypes.c_short(lparam & 0xFFFF).value
+                y = ctypes.c_short((lparam >> 16) & 0xFFFF).value
+                rect = wintypes.RECT()
+                if user32.GetWindowRect(w_hwnd, ctypes.byref(rect)):
+                    b = 6
+                    on_l = x < rect.left + b
+                    on_r = x >= rect.right - b
+                    on_t = y < rect.top + b
+                    on_b = y >= rect.bottom - b
+                    if on_t and on_l:
+                        return 13  # HTTOPLEFT
+                    if on_t and on_r:
+                        return 14  # HTTOPRIGHT
+                    if on_b and on_l:
+                        return 16  # HTBOTTOMLEFT
+                    if on_b and on_r:
+                        return 17  # HTBOTTOMRIGHT
+                    if on_l:
+                        return 10  # HTLEFT
+                    if on_r:
+                        return 11  # HTRIGHT
+                    if on_t:
+                        return 12  # HTTOP
+                    if on_b:
+                        return 15  # HTBOTTOM
+            if msg == WM_NCDESTROY:
+                try:
+                    comctl32.RemoveWindowSubclass(w_hwnd, _win_subclass_ref, 1)
+                except Exception:
+                    pass
+            return comctl32.DefSubclassProc(w_hwnd, msg, wparam, lparam)
+
+        _win_subclass_ref = SUBCLASSPROC(_wnd_proc)
+        comctl32.SetWindowSubclass(h, _win_subclass_ref, 1, 0)
+
+        # Windows 11 native rounded corners (DWMWCP_ROUND = 2) & drop shadow
+        corner_pref = ctypes.c_int(2)
+        dwmapi.DwmSetWindowAttribute(h, 33, ctypes.byref(corner_pref), ctypes.sizeof(corner_pref))
+        margins = MARGINS(0, 0, 1, 0)
+        dwmapi.DwmExtendFrameIntoClientArea(h, ctypes.byref(margins))
+
+        SWP_FLAGS = 0x0020 | 0x0002 | 0x0001 | 0x0004 | 0x0010
+        user32.SetWindowPos(h, 0, 0, 0, 0, 0, SWP_FLAGS)
+    except Exception:
+        pass
+
+
 def main() -> None:
     global _active_server, _active_window
     srv, port = start_local_server()
@@ -1108,8 +1342,13 @@ def main() -> None:
             height=860,
             min_size=(960, 640),
             background_color="#050507",
+            frameless=True,
+            easy_drag=False,
+            shadow=True,
+            resizable=True,
         )
         _active_window = win
+        win.events.shown += _setup_win32_frameless_snap
         webview.start(gui="edgechromium", private_mode=False, storage_path=storage_dir)
     finally:
         try:

@@ -1161,8 +1161,70 @@ def _window_action(action: str) -> dict:
                 user32.ShowWindow(h, 3)  # SW_MAXIMIZE
                 return {"ok": True, "maximized": True}
             if action == "drag":
-                user32.ReleaseCapture()
-                user32.PostMessageW(h, 0x00A1, 2, 0)  # WM_NCLBUTTONDOWN, HTCAPTION
+                def _drag_loop() -> None:
+                    try:
+                        class POINT(ctypes.Structure):
+                            _fields_ = [("x", ctypes.c_long), ("y", ctypes.c_long)]
+                        user32.GetCursorPos.argtypes = [ctypes.POINTER(POINT)]
+                        user32.GetWindowRect.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.RECT)]
+                        user32.GetAsyncKeyState.argtypes = [ctypes.c_int]
+                        user32.GetAsyncKeyState.restype = ctypes.c_short
+                        user32.SetWindowPos.argtypes = [
+                            wintypes.HWND, wintypes.HWND,
+                            ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, wintypes.UINT,
+                        ]
+                        start_pt = POINT()
+                        cur_pt = POINT()
+                        start_rect = wintypes.RECT()
+                        if not user32.GetCursorPos(ctypes.byref(start_pt)):
+                            return
+                        if not user32.GetWindowRect(h, ctypes.byref(start_rect)):
+                            return
+                        was_max = bool(user32.IsZoomed(h))
+                        last_x, last_y = start_rect.left, start_rect.top
+                        SWP_MOVE = 0x0001 | 0x0004 | 0x0010
+                        SWP_POS_SIZE = 0x0004 | 0x0010
+                        t0 = time.monotonic()
+                        moved = False
+                        while (user32.GetAsyncKeyState(0x01) & 0x8000) and (time.monotonic() - t0 < 30.0):
+                            if not user32.GetCursorPos(ctypes.byref(cur_pt)):
+                                break
+                            dx = cur_pt.x - start_pt.x
+                            dy = cur_pt.y - start_pt.y
+                            if not moved and abs(dx) < 3 and abs(dy) < 3:
+                                time.sleep(0.006)
+                                continue
+                            if was_max and not moved:
+                                user32.ShowWindow(h, 9)  # SW_RESTORE
+                                time.sleep(0.02)
+                                user32.GetWindowRect(h, ctypes.byref(start_rect))
+                                w = start_rect.right - start_rect.left
+                                start_rect.left = cur_pt.x - w // 2
+                                start_rect.top = max(0, cur_pt.y - 24)
+                                start_pt.x, start_pt.y = cur_pt.x, cur_pt.y
+                                dx, dy = 0, 0
+                                was_max = False
+                            moved = True
+                            nx = start_rect.left + dx
+                            ny = start_rect.top + dy
+                            if nx != last_x or ny != last_y:
+                                user32.SetWindowPos(h, wintypes.HWND(0), nx, ny, 0, 0, SWP_MOVE)
+                                last_x, last_y = nx, ny
+                            time.sleep(0.006)
+                        if moved and user32.GetCursorPos(ctypes.byref(cur_pt)):
+                            wa = wintypes.RECT()
+                            if user32.SystemParametersInfoW(0x0030, 0, ctypes.byref(wa), 0):
+                                ww = wa.right - wa.left
+                                wh = wa.bottom - wa.top
+                                if cur_pt.y <= wa.top + 4:
+                                    user32.ShowWindow(h, 3)  # Maximize
+                                elif cur_pt.x <= wa.left + 4:
+                                    user32.SetWindowPos(h, wintypes.HWND(0), wa.left, wa.top, ww // 2, wh, SWP_POS_SIZE)
+                                elif cur_pt.x >= wa.right - 4:
+                                    user32.SetWindowPos(h, wintypes.HWND(0), wa.left + ww // 2, wa.top, ww - ww // 2, wh, SWP_POS_SIZE)
+                    except Exception:
+                        pass
+                threading.Thread(target=_drag_loop, daemon=True).start()
                 return {"ok": True}
             if action == "close":
                 def _close_later() -> None:
@@ -1319,10 +1381,10 @@ def _setup_win32_frameless_snap() -> None:
             WS_SYSMENU = 0x00080000
 
             style = int(get_window_long(h, GWL_STYLE))
-            style &= ~WS_CAPTION
             if ok:
-                style |= WS_THICKFRAME | WS_MINIMIZEBOX | WS_MAXIMIZEBOX | WS_SYSMENU
+                style |= WS_CAPTION | WS_THICKFRAME | WS_MINIMIZEBOX | WS_MAXIMIZEBOX | WS_SYSMENU
             else:
+                style &= ~WS_CAPTION
                 style |= WS_MINIMIZEBOX | WS_MAXIMIZEBOX
             set_window_long(h, GWL_STYLE, style)
 
@@ -1402,7 +1464,6 @@ def main() -> None:
         )
         _active_window = win
         win.events.shown += _setup_win32_frameless_snap
-        win.events.loaded += _enable_webview2_nonclient_drag
         webview.start(gui="edgechromium", private_mode=False, storage_path=storage_dir)
     finally:
         try:

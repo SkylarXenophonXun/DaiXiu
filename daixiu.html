@@ -224,20 +224,7 @@
     flex: none;
     z-index: 40;
     min-width: 0;
-    -webkit-app-region: drag;
-    app-region: drag;
     user-select: none;
-  }
-  .top-dock button,
-  .top-dock input,
-  .top-dock select,
-  .top-dock textarea,
-  .top-dock a,
-  .top-dock .popover,
-  .top-dock .switcher-wrap,
-  .top-dock .mode-seg {
-    -webkit-app-region: no-drag;
-    app-region: no-drag;
   }
   .island {
     height: 48px; border-radius: 999px;
@@ -6536,8 +6523,7 @@
     setStatus(`已清除「${p.name.split('（')[0]}」的本地余额校准`, '');
   };
 
-  /* Native Frameless Window Controls & Drag/Snap Titlebar */
-  let _nativeDragOk = false;
+  /* Native Frameless Window Controls & Topbar Drag */
   function setWinMaxVisual(isMax) {
     const btn = $('winMaxBtn');
     const ico = $('winMaxIcon');
@@ -6555,7 +6541,6 @@
       if (d && d.frameless) {
         $('winControls').classList.remove('hidden');
         setWinMaxVisual(!!d.maximized);
-        _nativeDragOk = !!d.nativeDrag;
       }
     } catch {}
   }
@@ -6569,35 +6554,18 @@
   };
   $('winCloseBtn').onclick = () => fetch('/__window/close', { method: 'POST' }).catch(() => {});
 
-  const topDockEl = document.querySelector('.top-dock');
-  if (topDockEl) {
-    let _dragOffX = 0, _dragOffY = 0, _jsDragging = false;
-    const _onFallbackMove = ev => {
-      if (!_jsDragging) return;
-      if (window.pywebview && typeof window.pywebview._jsApiCallback === 'function') {
-        window.pywebview._jsApiCallback('pywebviewMoveWindow', [ev.screenX - _dragOffX, ev.screenY - _dragOffY], 'move');
-      }
-    };
-    const _onFallbackUp = () => {
-      _jsDragging = false;
-      window.removeEventListener('mousemove', _onFallbackMove);
-      window.removeEventListener('mouseup', _onFallbackUp);
-    };
-    topDockEl.addEventListener('mousedown', e => {
-      if (e.button !== 0 || e.detail >= 2 || _nativeDragOk) return;
-      if (e.target.closest('button, input, textarea, select, a, .popover, .switcher-wrap, .mode-seg')) return;
-      _dragOffX = e.clientX;
-      _dragOffY = e.clientY;
-      _jsDragging = true;
-      window.addEventListener('mousemove', _onFallbackMove);
-      window.addEventListener('mouseup', _onFallbackUp);
-    });
-    topDockEl.addEventListener('dblclick', e => {
-      if (_nativeDragOk) return;
-      if (e.target.closest('button, input, textarea, select, a, .popover, .switcher-wrap, .mode-seg')) return;
-      $('winMaxBtn').click();
-    });
-  }
+  const _isInteractiveTopTarget = el => !!(el && el.closest('button, input, textarea, select, a, .popover, .switcher-wrap, .mode-seg'));
+  document.addEventListener('mousedown', e => {
+    if (e.button !== 0 || e.detail >= 2) return;
+    const inTopZone = e.clientY <= 66 || !!(e.target && e.target.closest('.top-dock'));
+    if (!inTopZone || _isInteractiveTopTarget(e.target)) return;
+    fetch('/__window/drag', { method: 'POST' }).catch(() => {});
+  });
+  document.addEventListener('dblclick', e => {
+    const inTopZone = e.clientY <= 66 || !!(e.target && e.target.closest('.top-dock'));
+    if (!inTopZone || _isInteractiveTopTarget(e.target)) return;
+    $('winMaxBtn').click();
+  });
   let _winSyncTimer = 0;
   window.addEventListener('resize', () => {
     clearTimeout(_winSyncTimer);

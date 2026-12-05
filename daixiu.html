@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>DaiXiu 1.0 · 全模型 AI 代修图工作台</title>
+<title>DaiXiu 1.1.0 · 全模型 AI 代修图工作台</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%235ac8fa'/%3E%3Cstop offset='48%25' stop-color='%230a84ff'/%3E%3Cstop offset='100%25' stop-color='%23bf5af2'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='18' fill='url(%23g)'/%3E%3Ccircle cx='32' cy='32' r='16' fill='none' stroke='white' stroke-opacity='.45' stroke-width='2'/%3E%3Cpath d='M32 14l4 14 14 4-14 4-4 14-4-14-14-4 14-4z' fill='white'/%3E%3C/svg%3E">
 <style>
   :root {
@@ -419,7 +419,7 @@
     flex: 1; min-height: 0; border-radius: 26px;
     overflow-y: auto; overflow-x: hidden;
     display: flex; flex-direction: column;
-    padding: 20px;
+    padding: 14px;
     position: relative;
   }
 
@@ -513,7 +513,7 @@
 
   /* Active Result Hero Stage */
   .hero-stage {
-    flex: 1; display: flex; flex-direction: column; gap: 12px; min-height: 0;
+    flex: 1; display: flex; flex-direction: column; gap: 8px; min-height: 0;
   }
   .stage-hud-top {
     display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
@@ -527,29 +527,35 @@
   .hud-pill.primary-tag { background: var(--accent-soft); color: var(--accent); border-color: rgba(10,132,255,0.28); }
 
   .stage-frame-wrap {
-    flex: 1; min-height: 260px;
-    display: grid; place-items: center;
+    flex: 1; min-height: 220px;
     position: relative; border-radius: 20px;
     background: rgba(0, 0, 0, 0.24);
     border: 1px solid var(--rim);
-    padding: 14px; overflow: hidden;
+    overflow: hidden;
   }
   html[data-theme="light"] .stage-frame-wrap { background: rgba(15, 23, 42, 0.035); }
+  .stage-fit-area {
+    position: absolute; inset: 10px;
+    display: flex; align-items: center; justify-content: center;
+  }
 
   /* Single Hero with On-Stage Interactive Before/After Split-Slider */
   .hero-img-box {
     position: relative; max-width: 100%; max-height: 100%;
+    display: inline-flex; align-items: center; justify-content: center;
     border-radius: 14px; overflow: hidden;
     box-shadow: 0 24px 70px -12px rgba(0,0,0,0.65);
     user-select: none;
     background: repeating-conic-gradient(var(--checker) 0% 25%, transparent 0% 50%) 50% / 16px 16px;
   }
-  .hero-img-box img {
-    display: block; max-width: 100%; max-height: calc(100dvh - 370px);
-    min-height: 200px; object-fit: contain;
+  .hero-img-box > img {
+    display: block;
+    max-width: var(--stage-w, 100%);
+    max-height: var(--stage-h, calc(100dvh - 370px));
+    width: auto; height: auto; object-fit: contain; cursor: zoom-in;
   }
   .split-before { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
-  .split-before img { width: 100%; height: 100%; max-height: none; object-fit: contain; }
+  .split-before img { width: 100%; height: 100%; max-width: none; max-height: none; object-fit: contain; }
   .split-line {
     position: absolute; top: 0; bottom: 0; width: 2px; background: rgba(255,255,255,0.92);
     box-shadow: 0 0 14px rgba(0,0,0,0.65); pointer-events: none;
@@ -571,8 +577,9 @@
 
   /* Multi-image Batch Grid inside Stage */
   .batch-grid {
-    width: 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-    gap: 12px; align-content: start;
+    position: absolute; inset: 12px;
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 12px; align-content: start; overflow-y: auto; padding-right: 4px;
   }
   .batch-card {
     position: relative; border-radius: 14px; overflow: hidden;
@@ -621,8 +628,13 @@
   .swatches i { width: 7px; height: 7px; border-radius: 50%; display: block; border: 1px solid rgba(255,255,255,0.2); }
 
   /* Quick Modifier Chips & Active Blend Strip inside Composer */
-  .mod-bar { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+  .mod-bar {
+    display: flex; align-items: center; gap: 5px;
+    flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
+  }
+  .mod-bar::-webkit-scrollbar { display: none; }
   .mod-chip {
+    flex: none;
     border: 1px solid var(--rim); background: var(--glass-well); color: var(--text-2);
     border-radius: 999px; padding: 3px 9px; font-size: 11px; font-weight: 500;
     transition: all 0.14s;
@@ -709,6 +721,87 @@
   }
   details.drawer pre { font-family: var(--font-mono); }
 
+  /* Lookbook DIY Actions, Music Tray & DIY Preset Modal (v1.1) */
+  .look-card { cursor: pointer; }
+  .look-actions {
+    position: absolute; top: 15px; right: 15px; z-index: 4;
+    display: flex; gap: 4px; opacity: 0; transition: opacity 0.16s;
+  }
+  .look-card:hover .look-actions, .look-card:focus-within .look-actions { opacity: 1; }
+  .look-act-btn {
+    height: 22px; padding: 0 7px; border-radius: 999px;
+    border: 1px solid rgba(255,255,255,0.22);
+    background: rgba(12, 12, 18, 0.72); color: #fff;
+    font-size: 10.5px; font-weight: 600; backdrop-filter: blur(8px);
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .look-act-btn:hover { background: var(--accent); border-color: transparent; }
+  .look-act-btn.danger:hover { background: var(--danger); }
+  .preset-tools-row {
+    display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap;
+  }
+  .cat-pill.accent-pill {
+    border-color: rgba(10,132,255,0.38); background: var(--accent-soft); color: var(--accent);
+  }
+  .cat-pill.accent-pill:hover { background: var(--accent); color: #fff; border-color: transparent; }
+
+  .music-tray {
+    position: absolute; bottom: calc(100% + 10px); left: 0; right: 0; z-index: 33;
+    border-radius: 20px; padding: 14px;
+    background: var(--glass-2);
+    backdrop-filter: blur(42px) saturate(210%);
+    -webkit-backdrop-filter: blur(42px) saturate(210%);
+    border: 1px solid var(--rim-strong);
+    box-shadow: var(--specular), var(--shadow-pop);
+    animation: slideUp 0.24s var(--ease-spring);
+    display: flex; flex-direction: column; gap: 10px;
+    max-height: min(470px, 68dvh); overflow-y: auto;
+  }
+  .music-input-row { display: flex; gap: 7px; align-items: center; flex-wrap: wrap; }
+  .music-input-row input[type="text"] {
+    flex: 1; min-width: 210px; height: 34px; padding: 0 12px; border-radius: 999px;
+    border: 1px solid var(--rim); background: var(--glass-well); color: var(--text-1); outline: none;
+    font-size: 12.5px;
+  }
+  .music-input-row input[type="text"]:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-ring); }
+  .music-audio-bar {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    padding: 8px 10px; border-radius: 13px; background: var(--glass-well); border: 1px solid var(--rim);
+  }
+  .music-audio-bar audio { height: 28px; max-width: 210px; }
+  #musicWave { flex: 1; min-width: 140px; height: 34px; border-radius: 8px; display: block; }
+  .music-result-box { display: flex; flex-direction: column; gap: 9px; }
+  .music-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+  @media (max-width: 720px) { .music-modes { grid-template-columns: 1fr; } }
+  .music-mode-card {
+    border-radius: 14px; padding: 10px 11px;
+    background: var(--glass-well); border: 1px solid var(--rim);
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .music-mode-card strong { font-size: 12px; color: var(--text-1); display: flex; align-items: center; justify-content: space-between; }
+  .music-mode-card p { margin: 0; font-size: 11.5px; color: var(--text-2); line-height: 1.45; max-height: 68px; overflow-y: auto; }
+
+  .diy-win {
+    width: min(680px, 100%); max-height: 90dvh;
+    border-radius: 24px; overflow: hidden;
+    background: var(--glass-2);
+    backdrop-filter: blur(44px) saturate(210%);
+    -webkit-backdrop-filter: blur(44px) saturate(210%);
+    border: 1px solid var(--rim-strong);
+    box-shadow: var(--specular), var(--shadow-pop);
+    display: flex; flex-direction: column;
+  }
+  .diy-buzz-box {
+    border-radius: 15px; padding: 11px 12px;
+    background: linear-gradient(135deg, rgba(10,132,255,0.12), rgba(191,90,242,0.12));
+    border: 1px solid rgba(10,132,255,0.28);
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .swatch-pick-row { display: flex; align-items: center; gap: 8px; }
+  .swatch-pick-row input[type="color"] {
+    width: 38px; height: 32px; padding: 2px; border-radius: 9px; cursor: pointer;
+  }
+
   /* Full-Window Drag Drop Overlay */
   .drop-overlay {
     position: fixed; inset: 16px; z-index: 90; border-radius: 28px;
@@ -794,8 +887,8 @@
     backdrop-filter: blur(40px) saturate(200%);
     -webkit-backdrop-filter: blur(40px) saturate(200%);
     box-shadow: var(--specular);
-    padding: 10px 12px 10px 14px;
-    display: flex; flex-direction: column; gap: 8px;
+    padding: 8px 12px 8px 14px;
+    display: flex; flex-direction: column; gap: 6px;
   }
 
   /* Integrated Reference Tray inside Composer */
@@ -1106,6 +1199,172 @@
   @media (hover: none) {
     .ref-chip .r-tools, .rail-thumb .r-del { opacity: 1; }
   }
+  /* Built-in App Updater Modal & Dock Indicator */
+  .dock-btn.has-upd {
+    color: var(--accent); background: var(--accent-soft); border-color: rgba(10,132,255,0.34);
+  }
+  .upd-dot {
+    width: 7px; height: 7px; border-radius: 50%; background: var(--accent); flex: none;
+    box-shadow: 0 0 8px var(--accent); display: none;
+  }
+  .dock-btn.has-upd .upd-dot { display: block; }
+  .upd-win {
+    width: min(560px, 100%); max-height: 88dvh;
+    border-radius: 24px; overflow: hidden;
+    background: var(--glass-2);
+    backdrop-filter: blur(44px) saturate(210%);
+    -webkit-backdrop-filter: blur(44px) saturate(210%);
+    border: 1px solid var(--rim-strong);
+    box-shadow: var(--specular), var(--shadow-pop);
+    display: flex; flex-direction: column;
+  }
+  .upd-ver-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    padding: 12px 14px; border-radius: 14px;
+    background: var(--glass-well); border: 1px solid var(--rim);
+  }
+  .upd-ver-nums { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
+  .upd-notes {
+    padding: 11px 13px; border-radius: 14px;
+    background: var(--glass-well); border: 1px solid var(--rim);
+    font-size: 12.5px; color: var(--text-2); line-height: 1.55;
+    max-height: 170px; overflow-y: auto; white-space: pre-wrap; word-break: break-word;
+  }
+  .upd-progress {
+    height: 8px; border-radius: 999px; overflow: hidden;
+    background: var(--glass-well); border: 1px solid var(--rim);
+  }
+  .upd-bar {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg, #5ac8fa, #0a84ff, #bf5af2);
+    transition: width 0.22s ease-out;
+  }
+
+  /* User-Controlled LLM Selector & Profile Manager */
+  .llm-wrap { position: relative; display: inline-flex; }
+  .llm-pill {
+    height: 30px; padding: 0 10px; border-radius: 999px; max-width: 210px;
+    border: 1px solid var(--rim); background: var(--glass-well);
+    color: var(--text-1); font-size: 11.5px; font-weight: 600;
+    display: inline-flex; align-items: center; gap: 6px;
+    transition: all 0.16s var(--ease-spring);
+  }
+  .llm-pill span:not(.dot-ind) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .llm-pill:hover { border-color: var(--rim-strong); background: var(--glass-well-hover); }
+  .llm-pill.unset { border-style: dashed; color: var(--text-2); }
+  .llm-pill.ready .dot-ind { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+  .llm-popover {
+    position: absolute; bottom: calc(100% + 8px); left: 0; width: 326px; max-height: 380px; z-index: 45;
+    border-radius: 18px; padding: 12px;
+    background: var(--glass-2);
+    backdrop-filter: blur(42px) saturate(210%);
+    -webkit-backdrop-filter: blur(42px) saturate(210%);
+    border: 1px solid var(--rim-strong);
+    box-shadow: var(--specular), var(--shadow-pop);
+    animation: slideUp 0.2s var(--ease-spring);
+    display: flex; flex-direction: column;
+  }
+  .llm-pop-list {
+    display: flex; flex-direction: column; gap: 6px;
+    overflow-y: auto; max-height: 268px; padding-right: 2px;
+  }
+  .llm-pop-item {
+    border-radius: 12px; padding: 8px 10px; text-align: left;
+    border: 1px solid var(--rim); background: var(--glass-well);
+    display: flex; flex-direction: column; gap: 5px; cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .llm-pop-item:hover { border-color: var(--rim-strong); background: var(--glass-well-hover); }
+  .llm-pop-item.on { border-color: var(--accent); background: var(--accent-soft); }
+  .llm-pop-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .llm-pop-top strong { font-size: 12px; color: var(--text-1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .llm-pop-sub { font-size: 11px; color: var(--text-2); font-family: var(--font-mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .llm-pop-models { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
+  .llm-prof-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .llm-fetched-box {
+    border-radius: 14px; padding: 10px;
+    background: var(--glass-well); border: 1px solid var(--rim);
+    display: grid; gap: 8px;
+  }
+  .llm-model-chips {
+    display: flex; flex-wrap: wrap; gap: 5px;
+    max-height: 146px; overflow-y: auto; align-content: flex-start;
+  }
+  .llm-mchip {
+    border: 1px solid var(--rim); background: var(--glass-well-hover); color: var(--text-2);
+    border-radius: 999px; padding: 3px 9px; font-size: 11px; font-family: var(--font-mono);
+    transition: all 0.14s;
+  }
+  .llm-mchip:hover { border-color: var(--rim-strong); color: var(--text-1); }
+  .llm-mchip.on { background: var(--accent); color: #fff; border-color: transparent; font-weight: 600; }
+
+  /* Dual-Track Account Balance & Local Ledger Widget */
+  .bal-block {
+    padding-bottom: 7px; margin-bottom: 2px;
+    border-bottom: 1px solid var(--rim);
+    display: flex; flex-direction: column; gap: 3px;
+  }
+  .bal-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .bal-val { font-size: 14px; font-weight: 700; letter-spacing: -0.02em; color: var(--text-1); }
+  .bal-val.low { color: var(--warn); }
+  .bal-mini-btn {
+    width: 22px; height: 22px; padding: 0; border-radius: 7px;
+    border: 1px solid var(--rim); background: var(--glass-well-hover); color: var(--text-2);
+    font-size: 11px; display: inline-grid; place-items: center;
+    transition: all 0.14s;
+  }
+  .bal-mini-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .bal-sub { font-size: 10.5px; color: var(--text-3); line-height: 1.35; }
+
+  /* Music Multi-Version Search & Inline 30s Preview */
+  .music-candidates {
+    max-height: 196px; overflow-y: auto;
+    display: flex; flex-direction: column; gap: 5px;
+    padding: 6px; border-radius: 14px;
+    background: var(--glass-well); border: 1px solid var(--rim);
+  }
+  .music-cand {
+    display: flex; align-items: center; gap: 9px;
+    padding: 6px 8px; border-radius: 11px;
+    border: 1px solid transparent; cursor: pointer;
+    transition: background 0.14s, border-color 0.14s;
+  }
+  .music-cand:hover { background: var(--glass-well-hover); border-color: var(--rim); }
+  .music-cand.on { background: var(--accent-soft); border-color: rgba(10,132,255,0.38); }
+  .music-cov {
+    width: 36px; height: 36px; border-radius: 8px; flex: none;
+    object-fit: cover; background: var(--glass-active);
+    display: grid; place-items: center; font-size: 14px; color: var(--text-3);
+    overflow: hidden;
+  }
+  .music-cand-info { flex: 1; min-width: 0; display: grid; gap: 2px; }
+  .music-cand-title {
+    display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--text-1);
+    overflow: hidden;
+  }
+  .music-cand-title span.t-main { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .music-ver-tag {
+    flex: none; font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: 999px;
+    background: var(--glass-active); color: var(--text-2); max-width: 150px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .music-cand-sub {
+    font-size: 11px; color: var(--text-3);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .music-play-btn {
+    width: 28px; height: 28px; border-radius: 50%; flex: none;
+    border: 1px solid var(--rim); background: var(--glass-well-hover); color: var(--text-1);
+    display: grid; place-items: center; font-size: 11px; padding: 0;
+  }
+  .music-play-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .music-play-btn.playing { background: var(--accent); color: #fff; border-color: transparent; }
+  .music-sel-badge {
+    display: flex; align-items: center; gap: 8px;
+    padding: 6px 10px; border-radius: 12px;
+    background: var(--accent-soft); border: 1px solid rgba(10,132,255,0.32);
+    font-size: 12px; color: var(--text-1);
+  }
 </style>
 </head>
 <body>
@@ -1136,7 +1395,7 @@
       </div>
       <div class="brand-word">
         <strong>DaiXiu</strong>
-        <span class="brand-tag">1.0</span>
+        <span class="brand-tag">1.1.0</span>
       </div>
     </div>
 
@@ -1185,6 +1444,11 @@
       <button type="button" id="themeBtn" class="dock-btn icon-only" title="切换暗房 / 陶瓷浅色外观">
         <svg id="themeIcon" class="ico" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
       </button>
+      <button type="button" id="updateBtn" class="dock-btn" title="检查与安装版本更新">
+        <span class="upd-dot"></span>
+        <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+        <span id="updateBtnText" class="hide-md">更新</span>
+      </button>
       <button type="button" id="openSettings" class="dock-btn icon-only" title="供应商、模型与提示词助手设置">
         <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
       </button>
@@ -1227,14 +1491,22 @@
           </div>
           <h1 class="ex-title">光影随念，全模型自由切换。</h1>
           <p class="ex-sub">拖入图片或 Ctrl+V 粘贴即可改图；点选任意预设可直接套用或叠加为画风滤镜；支持撤回、删除重画与 AI 导演级提示词转译。</p>
-          <div style="display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin-bottom:14px">
+          <div style="display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin-bottom:14px">
             <div id="presetCatBar" class="preset-bar" style="margin-bottom:0">
-              <button type="button" class="cat-pill on" data-cat="all">全部预设 (12)</button>
+              <button type="button" id="allCatBtn" class="cat-pill on" data-cat="all">全部预设 (12)</button>
+              <button type="button" id="customCatBtn" class="cat-pill" data-cat="__custom__">⭐ 我的预设 (0)</button>
               <button type="button" class="cat-pill" data-cat="实用改图">实用改图</button>
               <button type="button" class="cat-pill" data-cat="摄影光影">摄影光影</button>
               <button type="button" class="cat-pill" data-cat="艺术风格">艺术风格</button>
             </div>
-            <button type="button" id="backToStageBtn" class="pill-btn hidden">← 返回当前画布</button>
+            <div class="preset-tools-row">
+              <button type="button" id="openDiyModalBtn" class="cat-pill accent-pill">+ DIY 预设</button>
+              <button type="button" id="importPresetsBtn" class="pill-btn" style="height:28px;font-size:11.5px">导入</button>
+              <button type="button" id="exportPresetsBtn" class="pill-btn" style="height:28px;font-size:11.5px">导出</button>
+              <button type="button" id="restoreHiddenBtn" class="pill-btn hidden" style="height:28px;font-size:11.5px">恢复隐藏内置</button>
+              <input type="file" id="importPresetsFile" accept=".json,application/json" hidden>
+              <button type="button" id="backToStageBtn" class="pill-btn hidden" style="height:28px;font-size:11.5px">← 返回当前画布</button>
+            </div>
           </div>
           <div id="lookbook" class="lookbook"></div>
         </div>
@@ -1256,16 +1528,18 @@
 
           <div class="stage-frame-wrap" id="stageFrameWrap">
             <!-- Single Hero View with Inline Split Slider -->
-            <div id="heroImgBox" class="hero-img-box">
-              <img id="heroAfter" alt="生成结果">
-              <div id="stageBeforeBox" class="split-before hidden">
-                <img id="stageBefore" alt="原图">
+            <div class="stage-fit-area" id="stageFitArea">
+              <div id="heroImgBox" class="hero-img-box">
+                <img id="heroAfter" alt="生成结果">
+                <div id="stageBeforeBox" class="split-before hidden">
+                  <img id="stageBefore" alt="原图">
+                </div>
+                <div id="stageSplitLine" class="split-line hidden">
+                  <div class="split-knob">⇄</div>
+                </div>
+                <span id="stageBadgeL" class="split-badge l hidden">原图</span>
+                <span id="stageBadgeR" class="split-badge r hidden">生成图</span>
               </div>
-              <div id="stageSplitLine" class="split-line hidden">
-                <div class="split-knob">⇄</div>
-              </div>
-              <span id="stageBadgeL" class="split-badge l hidden">原图</span>
-              <span id="stageBadgeR" class="split-badge r hidden">生成图</span>
             </div>
 
             <!-- Batch Grid View -->
@@ -1322,6 +1596,56 @@
           </div>
         </div>
 
+        <div id="musicTray" class="music-tray hidden">
+          <div class="dir-top">
+            <span style="font-size:12.5px;font-weight:700"><span class="magic-star">♪</span> 听歌修图 · 音画通感工作台 <span id="musicMeta" style="font-weight:500;color:var(--text-3);margin-left:6px">支持歌名 / 网易云 QQ音乐分享文案 / 本地音频</span></span>
+            <button type="button" id="closeMusicBtn" class="pill-btn" style="height:24px;font-size:11px">收起</button>
+          </div>
+          <div class="music-input-row">
+            <input type="text" id="musicQuery" placeholder="输入歌名/歌手或分享文案，先点「搜版本」精准选中某位歌手/翻唱…">
+            <button type="button" id="musicSearchBtn" class="pill-btn" style="height:34px">🔍 搜版本</button>
+            <button type="button" id="musicUploadBtn" class="pill-btn" style="height:34px">🎵 本地音频</button>
+            <input type="file" id="musicFileInput" accept="audio/*,.mp3,.wav,.m4a,.flac,.ogg,.aac" hidden>
+            <button type="button" id="musicAnalyzeBtn" class="cta-btn" style="height:34px;padding:0 16px;font-size:12px">✦ 解析音画</button>
+          </div>
+          <div id="musicSelectedBadge" class="music-sel-badge hidden"></div>
+          <div id="musicCandidates" class="music-candidates hidden"></div>
+          <audio id="musicPreviewAudio" hidden></audio>
+          <div id="musicAudioBar" class="music-audio-bar hidden">
+            <span id="musicAudioName" style="font-size:11.5px;font-weight:600;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>
+            <canvas id="musicWave" height="34"></canvas>
+            <audio id="musicAudio" controls></audio>
+            <div id="musicMetrics" class="dir-tags"></div>
+          </div>
+          <div id="musicStatus" class="hint-line">输入歌曲或上传音频，LLM 将自动检索曲风歌词并转译为匹配画面的光影调色指令。</div>
+          <div id="musicResultBox" class="music-result-box hidden">
+            <div id="musicEvidence" class="dir-tags"></div>
+            <div class="idea-swatch" id="musicPalette"></div>
+            <div id="musicSummary" class="hint-line" style="color:var(--text-1);font-size:12px"></div>
+            <div class="music-modes">
+              <div class="music-mode-card">
+                <strong><span id="musicSafeTitle">🎨 克制调色版</span><span style="font-size:10px;color:var(--text-3)">保原图主体</span></strong>
+                <p id="musicSafeText"></p>
+                <div class="idea-btns">
+                  <button type="button" id="musicSafeApplyBtn" class="pill-btn" style="height:26px;font-size:11px;flex:1;justify-content:center">填入微调</button>
+                  <button type="button" id="musicSafeRunBtn" class="pill-btn on" style="height:26px;font-size:11px;flex:1;justify-content:center">直接生成</button>
+                </div>
+              </div>
+              <div class="music-mode-card">
+                <strong><span id="musicRemixTitle">🎬 意境重塑版</span><span style="font-size:10px;color:var(--text-3)">MV 大片光影</span></strong>
+                <p id="musicRemixText"></p>
+                <div class="idea-btns">
+                  <button type="button" id="musicRemixApplyBtn" class="pill-btn" style="height:26px;font-size:11px;flex:1;justify-content:center">填入微调</button>
+                  <button type="button" id="musicRemixRunBtn" class="pill-btn on" style="height:26px;font-size:11px;flex:1;justify-content:center">直接生成</button>
+                </div>
+              </div>
+            </div>
+            <div class="dir-actions">
+              <button type="button" id="musicSavePresetBtn" class="pill-btn" style="height:28px;font-size:11.5px">⭐ 存为我的 DIY 预设</button>
+            </div>
+          </div>
+        </div>
+
         <div id="ideasTray" class="ideas-tray hidden">
           <div class="ideas-head">
             <span><span class="magic-star">✦</span> 为你拆解了 3 个视觉方向（可直接生图或微调）</span>
@@ -1358,6 +1682,25 @@
                 <button type="button" id="ideasBtn" class="magic-btn" title="拆解为 3 个含配色板与摘要的审美方向卡片">
                   <span class="magic-star">✦</span><span>3 个灵感</span>
                 </button>
+                <button type="button" id="musicBtn" class="magic-btn" title="根据音乐情绪、歌词与音频波形生成修图/配色指令">
+                  <span class="magic-star">♪</span><span>听歌修图</span>
+                </button>
+                <div class="llm-wrap" id="llmSwitcherWrap">
+                  <button type="button" id="llmTrigger" class="llm-pill unset" title="点击手选或配置大语言模型 (LLM)">
+                    <span class="dot-ind"></span>
+                    <span id="llmTriggerText">选择 LLM</span>
+                    <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg>
+                  </button>
+                  <div id="llmPopover" class="llm-popover hidden" role="dialog" aria-label="选择大语言模型">
+                    <div class="ideas-head" style="margin-bottom:6px">
+                      <span><span class="magic-star">✦</span> 手选大语言模型 (LLM)</span>
+                    </div>
+                    <div id="llmPopList" class="llm-pop-list"></div>
+                    <div style="padding-top:8px;margin-top:6px;border-top:1px solid var(--rim);display:flex;justify-content:flex-end">
+                      <button type="button" id="openLlmManagerBtn" class="pill-btn" style="height:28px;font-size:11.5px">⚙ 配置 / 拉取在线模型</button>
+                    </div>
+                  </div>
+                </div>
                 <button type="button" id="openPresetsBtn" class="pill-btn" style="height:30px">预设库 (12)</button>
                 <button type="button" id="undoPromptBtn" class="pill-btn hidden" style="height:30px">撤回词</button>
                 <button type="button" id="clearAllBtn" class="pill-btn" style="height:30px">清空</button>
@@ -1445,6 +1788,18 @@
       </div>
 
       <div class="telemetry">
+        <div class="bal-block">
+          <div class="bal-row">
+            <span id="balLabel" class="tele-label">账户余额</span>
+            <div style="display:flex;align-items:center;gap:4px">
+              <span id="balValue" class="bal-val tnum">—</span>
+              <button type="button" id="balRefreshBtn" class="bal-mini-btn" title="刷新实时余额">↻</button>
+              <button type="button" id="balCalibBtn" class="bal-mini-btn" title="校准本地余额账本">✎</button>
+              <button type="button" id="balPortalBtn" class="bal-mini-btn hidden" title="打开官方控制台账单页">↗</button>
+            </div>
+          </div>
+          <div id="balSub" class="bal-sub">切换供应商自动检查或使用本地账本</div>
+        </div>
         <div class="tele-row">
           <span id="estDesc" class="tele-label">实时费用估算</span>
           <span id="estPrice" class="tele-price tnum">—</span>
@@ -1471,8 +1826,11 @@
       <button type="button" id="addProviderBtn" class="pill-btn" style="justify-content:center">+ 添加自定义供应商</button>
       <div class="set-side-title" style="margin-top:6px">智能增强</div>
       <button type="button" id="translatorTabBtn" class="prov-tab">
-        <span><span class="magic-star">✦</span> 提示词转译助手</span>
-        <span class="pt-sub">LLM</span>
+        <span><span class="magic-star">✦</span> 大语言模型 (LLM)</span>
+        <span style="display:flex;align-items:center;gap:6px;flex:none">
+          <span class="pt-sub">LLM</span>
+          <span id="trTabDot" class="pt-dot"></span>
+        </span>
       </button>
       <div style="display:flex;gap:6px;margin-top:6px">
         <button type="button" id="exportCfgBtn" class="pill-btn" style="flex:1;justify-content:center;height:29px">导出</button>
@@ -1560,47 +1918,109 @@
         <div id="cfgTestStatus" class="status-line"></div>
       </div>
 
-      <!-- Prompt Translator LLM Settings Pane -->
+      <!-- User-Controlled LLM / VLM Manager Pane -->
       <div id="translatorPane" class="set-body hidden">
         <div class="hint-line" style="font-size:12.5px;color:var(--text-2)">
-          点击输入框下方的「✦ 智能转译」或「✦ 3 个灵感」时，将调用此轻量语言模型，把小白口语转译为匹配当前生图模型的专业提示词（改图克制保主体，文生图丰满补光影）。默认可自动复用你已填密钥的供应商，无需重复配置。
+          「AI 导演转译」「3 个灵感」「听歌修图」「AI 造预设」均调用你在此处手动配置并选定的大语言模型（不再强制绑定容易停用的预设小模型），支持从接口实时拉取最新模型列表并发送测试对话。
         </div>
+
+        <div class="llm-prof-bar">
+          <div id="llmProfileBar" class="llm-prof-bar" style="flex:1"></div>
+          <button type="button" id="addLlmProfileBtn" class="pill-btn" style="height:28px;font-size:11.5px">+ 新建 LLM</button>
+          <button type="button" id="useLlmProfileBtn" class="pill-btn on" style="height:28px;font-size:11.5px">设为当前使用</button>
+          <button type="button" id="delLlmProfileBtn" class="pill-btn danger hidden" style="height:28px;font-size:11.5px">删除</button>
+        </div>
+
         <div class="set-grid">
           <div class="field">
-            <label for="trMode">转译模型来源</label>
-            <select id="trMode">
-              <option value="auto">自动复用已配置的供应商密钥（推荐）</option>
-              <option value="custom">自定义专用语言模型接口</option>
+            <label for="llmTemplateSelect">常用接口地址模板（仅填地址与协议，不强制模型）</label>
+            <select id="llmTemplateSelect">
+              <option value="">-- 选择一个常用接口快速填入地址 --</option>
+              <option value="deepseek">DeepSeek 官方 (api.deepseek.com/v1)</option>
+              <option value="minimax-cn">MiniMax 国内 (api.minimax.cn/v1)</option>
+              <option value="minimax-io">MiniMax 海外 (api.minimax.io/v1)</option>
+              <option value="aliyun">阿里云百炼 Qwen (dashscope.aliyuncs.com/.../v1)</option>
+              <option value="siliconflow">硅基流动 SiliconFlow (api.siliconflow.cn/v1)</option>
+              <option value="kimi">月之暗面 Kimi (api.moonshot.cn/v1)</option>
+              <option value="zhipu">智谱 GLM (open.bigmodel.cn/api/paas/v4)</option>
+              <option value="ark">火山引擎方舟 Ark (ark.cn-beijing.volces.com/api/v3)</option>
+              <option value="openrouter">OpenRouter (openrouter.ai/api/v1)</option>
+              <option value="openai">OpenAI (api.openai.com/v1)</option>
+              <option value="gemini">Google Gemini 原生 (generativelanguage.googleapis.com)</option>
             </select>
           </div>
           <div class="field">
-            <label for="trProtocol">自定义接口协议</label>
+            <label for="llmCopyProvSelect">一键复用已填的生图供应商 Key</label>
+            <select id="llmCopyProvSelect">
+              <option value="">-- 从左侧已配置密钥的供应商导入 Key --</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="set-grid">
+          <div class="field">
+            <label for="trName">LLM 配置名称</label>
+            <input type="text" id="trName" placeholder="例如：DeepSeek / 硅基千问 / 我的中转站">
+          </div>
+          <div class="field">
+            <label for="trProtocol">对话协议</label>
             <select id="trProtocol">
               <option value="openai-chat">OpenAI Chat Completions 兼容</option>
               <option value="gemini-native">Google Gemini 原生</option>
             </select>
           </div>
         </div>
-        <div id="trCustomFields" class="hidden" style="display:grid;gap:12px">
-          <div class="set-grid">
-            <div class="field">
-              <label for="trBase">Chat API Base URL</label>
-              <input type="text" id="trBase" placeholder="例如 https://api.openai.com/v1">
-            </div>
-            <div class="field">
-              <label for="trModel">轻量文本/视觉模型 ID</label>
-              <input type="text" id="trModel" placeholder="如 gpt-4o-mini / gemini-2.5-flash / Qwen/Qwen2.5-7B-Instruct">
-            </div>
+
+        <div class="set-grid">
+          <div class="field">
+            <label for="trBase">Chat API Base URL</label>
+            <input type="text" id="trBase" placeholder="例如 https://api.deepseek.com/v1 或 https://你的中转站/v1">
           </div>
           <div class="field">
-            <label for="trKey">专用 API Key</label>
-            <input type="password" id="trKey" placeholder="填写该转译模型的 API Key">
+            <label for="trKey">LLM API Key</label>
+            <div class="row-in">
+              <input type="password" id="trKey" placeholder="填写该大语言模型接口的 API Key">
+              <button type="button" id="toggleTrKey" class="pill-btn" style="height:34px">显示</button>
+            </div>
           </div>
         </div>
+
+        <div class="field">
+          <label for="trModel">当前使用的模型 ID（可手填最新模型名，或点击右侧在线拉取）</label>
+          <div class="row-in">
+            <input type="text" id="trModel" placeholder="例如 deepseek-chat / Qwen3 / 豆包接入点 ep-xxxx">
+            <button type="button" id="fetchLlmModelsBtn" class="pill-btn" style="height:34px">↻ 拉取在线模型</button>
+            <button type="button" id="testLlmBtn" class="pill-btn" style="height:34px">⚡ 测试对话</button>
+          </div>
+        </div>
+
+        <div id="llmFetchedWrap" class="llm-fetched-box hidden">
+          <div class="row-in" style="justify-content:space-between">
+            <input type="text" id="llmFetchedSearch" placeholder="过滤已拉取的模型（点击下方胶囊立即选用）…" style="flex:1;padding:6px 10px;border-radius:9px;border:1px solid var(--rim);background:var(--glass-well);color:var(--text-1);font-size:12px;outline:none">
+            <span id="llmFetchedCount" class="hint-line tnum"></span>
+          </div>
+          <div id="llmFetchedList" class="llm-model-chips"></div>
+        </div>
+
         <label class="switch-row">
-          <span>改图转译时附带首张参考图（VLM 识图理解，更贴合原图）</span>
-          <input type="checkbox" id="trVision" checked>
+          <span>支持识图时附带首张参考图（仅所选模型支持视觉 VLM 时开启）</span>
+          <input type="checkbox" id="trVision">
         </label>
+
+        <div class="set-grid">
+          <div class="field">
+            <label for="trSearchProv">🌐 联网搜索增强（选填，用于 AI 造热梗预设/查曲风）</label>
+            <select id="trSearchProv">
+              <option value="none">关闭（仅用 LLM 内置知识与公共乐库）</option>
+              <option value="bocha">博查搜索 Bocha（国内直连推荐）</option>
+              <option value="tavily">Tavily Search</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="trSearchKey">联网搜索 API Key（选填）</label>
+            <input type="password" id="trSearchKey" placeholder="仅启用联网搜索时需要，留空亦可正常使用">
+          </div>
+        </div>
         <div id="trStatus" class="status-line"></div>
       </div>
 
@@ -1610,6 +2030,157 @@
           <button type="button" id="cancelSettingsBtn" class="pill-btn">取消</button>
           <button type="button" id="saveSettingsBtn" class="cta-btn" style="height:34px;padding:0 18px">保存设置</button>
         </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- DIY Preset Workshop Modal -->
+<div id="diyPresetModal" class="modal hidden" role="dialog" aria-modal="true" aria-label="我的 DIY 预设工坊">
+  <div class="diy-win">
+    <div class="set-head">
+      <h3 id="diyModalTitle">⭐ 新建 / 编辑 DIY 预设</h3>
+      <button type="button" id="closeDiyModalBtn" class="pill-btn">关闭</button>
+    </div>
+    <div class="set-body">
+      <div class="diy-buzz-box">
+        <label for="diyBuzzInput" style="font-size:12px;font-weight:700;color:var(--text-1)">✦ AI 搜热梗一键造预设（输入任何新热词/电影感/视觉风潮）</label>
+        <div class="row-in">
+          <input type="text" id="diyBuzzInput" placeholder="例如：撕拉片复古感 / 梦核千禧 / 莫奈晚霞蓝调 / 港风胶片" style="flex:1;padding:8px 11px;border-radius:10px;border:1px solid var(--rim);background:var(--glass-well);color:var(--text-1);outline:none">
+          <button type="button" id="diyBuzzBtn" class="cta-btn" style="height:34px;padding:0 14px;font-size:12px">✦ AI 生成配方</button>
+        </div>
+        <div id="diyBuzzStatus" class="hint-line">可配合设置中可选的 Bocha/Tavily 联网搜索新梗，或直接由你配置的任意 LLM 创作。</div>
+      </div>
+
+      <div class="set-grid">
+        <div class="field">
+          <label for="diyTitle">预设名称</label>
+          <input type="text" id="diyTitle" maxlength="24" placeholder="例如：撕拉片夏日蓝调">
+        </div>
+        <div class="field">
+          <label for="diyCat">所属分类</label>
+          <input type="text" id="diyCat" list="diyCatList" placeholder="我的风格">
+          <datalist id="diyCatList">
+            <option value="我的风格"></option>
+            <option value="实用改图"></option>
+            <option value="摄影光影"></option>
+            <option value="艺术风格"></option>
+          </datalist>
+        </div>
+      </div>
+
+      <div class="set-grid">
+        <div class="field">
+          <label for="diySub">一句话简介</label>
+          <input type="text" id="diySub" maxlength="40" placeholder="卡片副标题，如：青绿高光与低饱和胶片颗粒">
+        </div>
+        <div class="field">
+          <label>三色灵感色板</label>
+          <div class="swatch-pick-row">
+            <input type="color" id="diyC1" value="#0a84ff" title="主色">
+            <input type="color" id="diyC2" value="#bf5af2" title="辅色">
+            <input type="color" id="diyC3" value="#ff9f0a" title="点缀色">
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="diyEditPrompt">改图提示词（有参考图时默认填入）</label>
+        <textarea id="diyEditPrompt" rows="2" placeholder="例如：保持人物五官与构图完全不变，整体转为清新撕拉片冷调青绿颗粒氛围…"></textarea>
+      </div>
+      <div class="field">
+        <label for="diyGenPrompt">文生图提示词（无参考图时默认填入）</label>
+        <textarea id="diyGenPrompt" rows="2" placeholder="例如：午后阳光下的清新日系胶片人像，撕拉片色彩过渡…"></textarea>
+      </div>
+      <div class="field">
+        <label for="diyStyleBlend">风格叠加后缀（当输入框已有内容，仅作滤镜叠加时追加）</label>
+        <input type="text" id="diyStyleBlend" placeholder="例如：画面叠加宝丽来撕拉片细腻银盐颗粒与通透冷调层次">
+      </div>
+    </div>
+    <div class="set-foot">
+      <span class="hint-line">所有 DIY 预设仅保存在本机浏览器，可随时导出 JSON 分享给朋友。</span>
+      <div style="display:flex;gap:8px">
+        <button type="button" id="cancelDiyBtn" class="pill-btn">取消</button>
+        <button type="button" id="saveDiyBtn" class="cta-btn" style="height:34px;padding:0 18px">保存预设</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Built-in GitHub Release Auto-Updater Modal -->
+<div id="updateModal" class="modal hidden" role="dialog" aria-modal="true" aria-label="检查软件更新">
+  <div class="upd-win">
+    <div class="set-head">
+      <h3>检查与安装 DaiXiu 更新</h3>
+      <button type="button" id="closeUpdateModalBtn" class="pill-btn">关闭</button>
+    </div>
+    <div class="set-body">
+      <div class="upd-ver-row">
+        <div class="upd-ver-nums">
+          <span>当前版本：<span id="updCurVer" class="tnum">v1.1.0</span></span>
+          <span style="color:var(--text-3)">→</span>
+          <span>最新版本：<span id="updLatestVer" class="tnum">检查中…</span></span>
+        </div>
+        <span id="updStatusPill" class="hud-pill">等待检查</span>
+      </div>
+
+      <div id="updMeta" class="hint-line"></div>
+      <div id="updStatusMsg" class="status-line">正在连接 GitHub Releases 获取版本信息…</div>
+      <div id="updNotes" class="upd-notes hidden"></div>
+
+      <div id="updProgressWrap" class="hidden" style="display:grid;gap:6px">
+        <div class="upd-progress"><div id="updProgressBar" class="upd-bar"></div></div>
+        <div id="updProgressText" class="hint-line tnum">0%</div>
+      </div>
+
+      <details class="drawer">
+        <summary>下载加速镜像前缀（选填，国内下载慢时可用）</summary>
+        <div style="margin-top:8px;display:grid;gap:6px">
+          <input type="text" id="updMirrorInput" placeholder="例如 https://ghfast.top（留空直连 GitHub 官方源）" style="width:100%;padding:8px 10px;border-radius:10px;border:1px solid var(--rim);background:var(--glass-well);color:var(--text-1);outline:none;font-size:12px">
+          <div class="hint-line">更新仅替换程序本体，所有 API 密钥、DIY 预设与本地作品历史完整保留。</div>
+        </div>
+      </details>
+    </div>
+    <div class="set-foot">
+      <button type="button" id="updOpenPageBtn" class="pill-btn">打开发布页</button>
+      <div style="display:flex;gap:8px">
+        <button type="button" id="updCheckBtn" class="pill-btn">重新检查</button>
+        <button type="button" id="updDownloadBtn" class="cta-btn hidden" style="height:34px;padding:0 16px">下载更新</button>
+        <button type="button" id="updApplyBtn" class="cta-btn hidden" style="height:34px;padding:0 16px">立即重启并安装</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Balance Calibration & Local Ledger Modal -->
+<div id="balanceModal" class="modal hidden" role="dialog" aria-modal="true" aria-label="账户余额校准与本地账本">
+  <div class="upd-win" style="width:min(460px,100%)">
+    <div class="set-head">
+      <h3>账户余额校准与本地账本</h3>
+      <button type="button" id="closeBalModalBtn" class="pill-btn">关闭</button>
+    </div>
+    <div class="set-body">
+      <div id="balModalInfo" class="hint-line" style="font-size:12.5px;color:var(--text-2)"></div>
+      <div class="set-grid">
+        <div class="field">
+          <label for="balInputVal">官网当前余额</label>
+          <input type="number" id="balInputVal" step="0.01" min="0" placeholder="例如 50.00">
+        </div>
+        <div class="field">
+          <label for="balCurrency">结算币种</label>
+          <select id="balCurrency">
+            <option value="¥">人民币 (¥)</option>
+            <option value="$">美元 ($)</option>
+          </select>
+        </div>
+      </div>
+      <div id="balLedgerSummary" class="upd-notes"></div>
+    </div>
+    <div class="set-foot">
+      <button type="button" id="balModalPortalBtn" class="pill-btn hidden">↗ 官方账单</button>
+      <div style="display:flex;gap:8px;margin-left:auto">
+        <button type="button" id="balClearBtn" class="pill-btn">清除校准</button>
+        <button type="button" id="balSaveBtn" class="cta-btn" style="height:34px;padding:0 16px">保存校准</button>
       </div>
     </div>
   </div>
@@ -2042,19 +2613,54 @@
     const activeModelId = (saved && activeProv.models.some(m => m.id === saved.activeModelId))
       ? saved.activeModelId : (activeProv.models[0] ? activeProv.models[0].id : '');
 
+    let translatorCfg = {
+      activeProfileId: '',
+      profiles: [],
+      searchProvider: 'none',
+      searchKey: ''
+    };
+    if (saved && saved.translator) {
+      const oldTr = saved.translator;
+      if (Array.isArray(oldTr.profiles)) {
+        translatorCfg = {
+          activeProfileId: oldTr.activeProfileId || (oldTr.profiles[0] ? oldTr.profiles[0].id : ''),
+          profiles: oldTr.profiles,
+          searchProvider: oldTr.searchProvider || 'none',
+          searchKey: oldTr.searchKey || ''
+        };
+      } else {
+        const migrated = [];
+        if (oldTr.base || oldTr.key || oldTr.model) {
+          migrated.push({
+            id: 'llm-migrated',
+            name: '已保存的 LLM',
+            protocol: oldTr.protocol || 'openai-chat',
+            base: oldTr.base || '',
+            key: oldTr.key || '',
+            model: oldTr.model || '',
+            vision: !!oldTr.vision,
+            fetchedModels: []
+          });
+        }
+        translatorCfg = {
+          activeProfileId: migrated[0] ? migrated[0].id : '',
+          profiles: migrated,
+          searchProvider: oldTr.searchProvider || 'none',
+          searchKey: oldTr.searchKey || ''
+        };
+      }
+    }
+
     return {
       theme: (saved && (saved.theme === 'light' || saved.theme === 'dark')) ? saved.theme : 'dark',
+      updaterMirror: (saved && typeof saved.updaterMirror === 'string') ? saved.updaterMirror : '',
       providers,
       activeProviderId,
       activeModelId,
-      translator: (saved && saved.translator) || {
-        mode: 'auto',
-        protocol: 'openai-chat',
-        base: '',
-        model: '',
-        key: '',
-        vision: true
-      }
+      customPresets: (saved && Array.isArray(saved.customPresets)) ? saved.customPresets : [],
+      hiddenBuiltins: (saved && Array.isArray(saved.hiddenBuiltins)) ? saved.hiddenBuiltins : [],
+      ledgers: (saved && saved.ledgers && typeof saved.ledgers === 'object') ? saved.ledgers : {},
+      translator: translatorCfg
     };
   }
 
@@ -2082,6 +2688,20 @@
     ]
   };
 
+  const LLM_TEMPLATES = {
+    deepseek: { name: 'DeepSeek', protocol: 'openai-chat', base: 'https://api.deepseek.com/v1' },
+    'minimax-cn': { name: 'MiniMax 国内', protocol: 'openai-chat', base: 'https://api.minimax.cn/v1' },
+    'minimax-io': { name: 'MiniMax 海外', protocol: 'openai-chat', base: 'https://api.minimax.io/v1' },
+    aliyun: { name: '阿里云百炼 Qwen', protocol: 'openai-chat', base: 'https://dashscope.aliyuncs.com/compatible-mode/v1' },
+    siliconflow: { name: '硅基流动 SiliconFlow', protocol: 'openai-chat', base: 'https://api.siliconflow.cn/v1' },
+    kimi: { name: '月之暗面 Kimi', protocol: 'openai-chat', base: 'https://api.moonshot.cn/v1' },
+    zhipu: { name: '智谱 GLM', protocol: 'openai-chat', base: 'https://open.bigmodel.cn/api/paas/v4' },
+    ark: { name: '火山引擎方舟 Ark', protocol: 'openai-chat', base: 'https://ark.cn-beijing.volces.com/api/v3' },
+    openrouter: { name: 'OpenRouter', protocol: 'openai-chat', base: 'https://openrouter.ai/api/v1' },
+    openai: { name: 'OpenAI', protocol: 'openai-chat', base: 'https://api.openai.com/v1' },
+    gemini: { name: 'Google Gemini', protocol: 'gemini-native', base: 'https://generativelanguage.googleapis.com' }
+  };
+
   const state = {
     mode: 'edit',
     ratio: 'auto',
@@ -2103,6 +2723,12 @@
     selectedMods: new Set(),
     lastDeleted: null,  // { file, record, timer }
     directorDraft: null,
+    musicAudio: null,
+    musicAnalysis: null,
+    selectedTrack: null,
+    previewingUrl: '',
+    editingPresetId: null,
+    editingLlmId: null,
     editingTab: null,
     draftProviders: null,
     draftTranslator: null
@@ -2242,6 +2868,27 @@
     renderBlendBar();
     estimate();
   }
+  function showRefPreviewOnStage() {
+    if (!state.picked.length) return;
+    const first = state.picked[0];
+    showOnStage({
+      previewOnly: true,
+      files: [{
+        name: first.name,
+        objUrl: first.objUrl,
+        size: first.w && first.h ? `${first.w}×${first.h}` : ''
+      }],
+      index: 0,
+      gridMode: false,
+      beforeUrl: null,
+      compareOn: false,
+      split: 50,
+      meta: { mode: 'edit', providerName: '参考底图', modelLabel: `已载入 ${state.picked.length} 张` },
+      errors: [],
+      notes: []
+    });
+  }
+
   function removePicked(i) {
     const [p] = state.picked.splice(i, 1);
     if (p && p.ownUrl) URL.revokeObjectURL(p.objUrl);
@@ -2249,6 +2896,15 @@
     renderModChips();
     renderBlendBar();
     estimate();
+    if (state.activeResult && state.activeResult.previewOnly) {
+      if (state.picked.length) showRefPreviewOnStage();
+      else {
+        state.activeResult = null;
+        $('heroStage').classList.add('hidden');
+        $('backToStageBtn').classList.add('hidden');
+        $('exhibition').classList.remove('hidden');
+      }
+    }
   }
 
   async function addFiles(list) {
@@ -2273,7 +2929,8 @@
     renderModChips();
     renderBlendBar();
     estimate();
-    setStatus(`已载入 ${arr.length} 张参考图`, 'ok');
+    if (!state.activeResult || state.activeResult.previewOnly) showRefPreviewOnStage();
+    setStatus(`已载入 ${arr.length} 张参考图（已在舞台完整预览）`, 'ok');
   }
 
   async function addBlob(blob, name) {
@@ -2288,6 +2945,7 @@
     renderModChips();
     renderBlendBar();
     estimate();
+    if (!state.activeResult || state.activeResult.previewOnly) showRefPreviewOnStage();
     $('prompt').focus();
     setStatus('已放入参考图，可继续精修', 'ok');
   }
@@ -2325,32 +2983,86 @@
   /* =========================================================
      5. Lookbook、顶栏与零 <select> 右侧触感检视器渲染
      ========================================================= */
+  function makePresetSvg(colors, id = 'diy') {
+    const c1 = (colors && colors[0]) || '#0a84ff';
+    const c2 = (colors && colors[1]) || '#bf5af2';
+    const c3 = (colors && colors[2]) || '#ff9f0a';
+    const gid = 'g_' + String(id).replace(/[^a-zA-Z0-9_-]/g, '');
+    return `<svg viewBox="0 0 240 110" preserveAspectRatio="none"><defs><linearGradient id="${gid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${c1}"/><stop offset="55%" stop-color="${c2}"/><stop offset="100%" stop-color="${c3}"/></linearGradient></defs><rect width="240" height="110" fill="url(#${gid})"/><circle cx="190" cy="24" r="46" fill="#fff" opacity=".18"/><ellipse cx="64" cy="92" rx="92" ry="34" fill="#000" opacity=".20"/></svg>`;
+  }
+
+  function getAllPresets() {
+    const builtins = LOOKBOOK.map(x => ({ ...x, builtin: true }));
+    const customs = (appCfg.customPresets || []).map(x => ({ ...x, custom: true, svg: x.svg || makePresetSvg(x.colors, x.id) }));
+    return [...customs, ...builtins];
+  }
+
+  function getVisiblePresets() {
+    const hidden = new Set(appCfg.hiddenBuiltins || []);
+    return getAllPresets().filter(x => x.custom || !hidden.has(x.id));
+  }
+
   function renderLookbook() {
     const box = $('lookbook');
     box.textContent = '';
-    const items = state.presetCat === 'all' ? LOOKBOOK : LOOKBOOK.filter(x => x.cat === state.presetCat);
+    const visible = getVisiblePresets();
+    const customs = visible.filter(x => x.custom);
+    const hiddenCount = (appCfg.hiddenBuiltins || []).length;
+    if ($('allCatBtn')) $('allCatBtn').textContent = `全部预设 (${visible.length})`;
+    if ($('customCatBtn')) $('customCatBtn').textContent = `⭐ 我的预设 (${customs.length})`;
+    if ($('openPresetsBtn')) $('openPresetsBtn').textContent = `预设库 (${visible.length})`;
+    if ($('restoreHiddenBtn')) $('restoreHiddenBtn').classList.toggle('hidden', hiddenCount === 0);
+
+    const items = state.presetCat === 'all'
+      ? visible
+      : state.presetCat === '__custom__'
+        ? customs
+        : visible.filter(x => x.cat === state.presetCat);
+
+    if (!items.length) {
+      box.append(h('div', { style: 'grid-column:1/-1;padding:24px;border-radius:16px;border:1px dashed var(--rim-strong);text-align:center;color:var(--text-2);font-size:13px' },
+        state.presetCat === '__custom__'
+          ? '还没有 DIY 预设。点击上方「+ DIY 预设」，输入任何网络热梗或用「♪ 听歌修图」保存你的专属风格吧！'
+          : '该分类下暂无预设，点击「+ DIY 预设」创建一个或恢复已隐藏的内置预设。'));
+      return;
+    }
+
     items.forEach(item => {
       const artBox = h('div', { class: 'look-art' });
-      artBox.innerHTML = item.svg;
+      artBox.innerHTML = item.svg || makePresetSvg(item.colors, item.id);
       const dots = h('span', { class: 'swatches' }, (item.colors || []).map(c => h('i', { style: `background:${c}` })));
-      box.append(h('button', {
-        type: 'button',
+      const acts = h('div', { class: 'look-actions' });
+      if (item.custom) {
+        acts.append(
+          h('button', { type: 'button', class: 'look-act-btn', text: '✎ 编辑', title: '编辑此 DIY 预设', onclick: ev => { ev.stopPropagation(); openDiyModal(item); } }),
+          h('button', { type: 'button', class: 'look-act-btn danger', text: '🗑', title: '删除此 DIY 预设', onclick: ev => { ev.stopPropagation(); deleteDiyPreset(item.id); } })
+        );
+      } else {
+        acts.append(
+          h('button', { type: 'button', class: 'look-act-btn', text: '隐藏', title: '暂时隐藏此内置预设（可随时恢复）', onclick: ev => { ev.stopPropagation(); hideBuiltinPreset(item.id); } })
+        );
+      }
+      box.append(h('div', {
+        role: 'button',
+        tabindex: '0',
         class: 'look-card' + (state.activePresetId === item.id ? ' active' : ''),
-        onclick: () => applyPreset(item)
+        onclick: () => applyPreset(item),
+        onkeydown: ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); applyPreset(item); } }
       },
+      acts,
       artBox,
       h('div', { class: 'look-head-row' },
-        h('span', { class: 'look-cat', text: item.cat }),
+        h('span', { class: 'look-cat', text: item.custom ? `⭐ ${item.cat || '我的风格'}` : item.cat }),
         dots),
       h('div', { class: 'look-meta' },
         h('strong', { text: item.title }),
-        h('span', { text: item.sub }))));
+        h('span', { text: item.sub || '' }))));
     });
   }
 
   function applyPreset(item) {
     const cur = $('prompt').value.trim();
-    const text = state.mode === 'edit' ? item.editPrompt : item.genPrompt;
+    const text = state.mode === 'edit' ? (item.editPrompt || item.genPrompt || '') : (item.genPrompt || item.editPrompt || '');
     state.activePresetId = item.id;
     if (!cur) {
       $('prompt').value = text;
@@ -2397,7 +3109,7 @@
   function renderBlendBar() {
     const bar = $('activeBlendBar');
     bar.textContent = '';
-    const preset = state.activePresetId ? LOOKBOOK.find(x => x.id === state.activePresetId) : null;
+    const preset = state.activePresetId ? getAllPresets().find(x => x.id === state.activePresetId) : null;
     if (!preset && !state.selectedMods.size) {
       bar.classList.add('hidden');
       return;
@@ -2421,8 +3133,8 @@
     const parts = [base];
     const mods = (MOD_PRESETS[state.mode] || []).filter(m => state.selectedMods.has(m.label)).map(m => m.phrase);
     if (mods.length) parts.push(mods.join('，'));
-    const preset = state.activePresetId ? LOOKBOOK.find(x => x.id === state.activePresetId) : null;
-    if (preset && base !== preset.editPrompt && base !== preset.genPrompt) {
+    const preset = state.activePresetId ? getAllPresets().find(x => x.id === state.activePresetId) : null;
+    if (preset && base !== preset.editPrompt && base !== preset.genPrompt && preset.styleBlend) {
       parts.push(preset.styleBlend);
     }
     return parts.filter(Boolean).join('；');
@@ -2443,8 +3155,17 @@
     $('inspModelSub').textContent = `${p.name.split('（')[0]} · ${proto.badge} · 最多 ${m.maxRefs ?? 0} 张参考图`;
 
     const hasKey = !!(p.key && p.key.trim().length > 4);
+    const bal = hasKey ? getDisplayedBalance(p) : null;
     $('healthBtn').className = 'dock-btn ' + (hasKey ? 'ok' : 'bad');
-    $('healthText').textContent = hasKey ? '密钥就绪' : '未设密钥';
+    if (hasKey && bal && (bal.mode === 'live' || bal.mode === 'ledger')) {
+      const prefix = bal.mode === 'ledger' ? '估' : '';
+      $('healthText').textContent = `${prefix}${bal.currency}${bal.amount.toFixed(2)}`;
+      $('healthBtn').title = `${p.name} · ${bal.mode === 'live' ? '实时余额' : '本地账本估余'}（点击配置密钥）`;
+    } else {
+      $('healthText').textContent = hasKey ? '密钥就绪' : '未设密钥';
+      $('healthBtn').title = '检查并配置当前供应商密钥';
+    }
+    renderBalanceWidget();
   }
 
   function renderRatioTiles() {
@@ -2577,6 +3298,7 @@
     renderModChips();
     renderBlendBar();
     estimate();
+    refreshActiveBalance(false);
   }
 
   function setMode(mode) {
@@ -2613,7 +3335,7 @@
     }
   };
 
-  function estimate() {
+  function estimateCostInfo() {
     const p = getActiveProvider();
     const m = getActiveModel();
     const n = Math.max(1, +$('nInput').value || 1);
@@ -2633,28 +3355,218 @@
         : (MINIMAX_COST.edit[tier][b][0] + MINIMAX_COST.edit[tier][b][1] * Math.max(0, state.picked.length - 1));
       $('estDesc').textContent = `MiniMax 参考价 · ${n} 张 · ${b}`;
       $('estPrice').textContent = '¥' + (per * n).toFixed(2);
-      return +(per * n).toFixed(4);
+      return { amount: +(per * n).toFixed(4), currency: '¥' };
     }
     if (p.protocol === 'volcengine-seedream') {
       $('estDesc').textContent = `Seedream 参考估价 · ${n} 张`;
       $('estPrice').textContent = '¥' + (0.25 * n).toFixed(2);
-      return +(0.25 * n).toFixed(2);
+      return { amount: +(0.25 * n).toFixed(2), currency: '¥' };
     }
     if (p.protocol === 'openai-image') {
       const usd = state.quality === 'low' ? 0.015 : state.quality === 'medium' ? 0.042 : 0.167;
       $('estDesc').textContent = `OpenAI 估价 (${state.quality}) · ${n} 张`;
       $('estPrice').textContent = '$' + (usd * n).toFixed(2);
-      return null;
+      return { amount: +(usd * n).toFixed(4), currency: '$' };
     }
     if (p.protocol === 'gemini-native') {
       const usd = sm === '4K' ? 0.24 : sm === '2K' ? 0.13 : 0.06;
       $('estDesc').textContent = `Gemini 估价 · ${n} 张`;
       $('estPrice').textContent = '$' + (usd * n).toFixed(2);
-      return null;
+      return { amount: +(usd * n).toFixed(4), currency: '$' };
     }
     $('estDesc').textContent = `${p.name.split('（')[0]} · ${n} 张`;
     $('estPrice').textContent = '按平台账单';
     return null;
+  }
+
+  function estimate() {
+    const info = estimateCostInfo();
+    return (info && info.currency === '¥') ? info.amount : null;
+  }
+
+  /* 双轨账户余额 + 本地校准账本 */
+  const BILLING_URLS = {
+    minimax: 'https://platform.minimaxi.com/user-center/payment/balance',
+    openai: 'https://platform.openai.com/settings/organization/billing/overview',
+    gemini: 'https://aistudio.google.com/usage',
+    volcengine: 'https://console.volcengine.com/finance/fund/overview',
+    siliconflow: 'https://cloud.siliconflow.cn/account/bill',
+    openrouter: 'https://openrouter.ai/settings/credits'
+  };
+
+  function localDateKey() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+
+  function getLedger(provId) {
+    appCfg.ledgers = appCfg.ledgers || {};
+    const today = localDateKey();
+    let rec = appCfg.ledgers[provId];
+    if (!rec || typeof rec !== 'object') {
+      rec = {
+        calibratedBalance: null,
+        currency: '¥',
+        spentSinceCalib: 0,
+        todayDate: today,
+        todaySpent: 0,
+        totalImages: 0,
+        liveBalance: null,
+        liveSource: '',
+        liveCheckedAt: 0,
+        liveUnsupported: false
+      };
+      appCfg.ledgers[provId] = rec;
+    }
+    if (rec.todayDate !== today) {
+      rec.todayDate = today;
+      rec.todaySpent = 0;
+    }
+    return rec;
+  }
+
+  function getDisplayedBalance(p) {
+    const rec = getLedger(p.id);
+    if (rec.liveBalance != null && !rec.liveUnsupported) {
+      return { mode: 'live', amount: Number(rec.liveBalance) || 0, currency: rec.currency || '¥', updatedAt: rec.liveCheckedAt || 0, source: rec.liveSource || '实时余额' };
+    }
+    if (rec.calibratedBalance != null) {
+      const rem = Math.max(0, Number(rec.calibratedBalance) - (Number(rec.spentSinceCalib) || 0));
+      return { mode: 'ledger', amount: rem, currency: rec.currency || '¥', todaySpent: rec.todaySpent || 0, totalImages: rec.totalImages || 0 };
+    }
+    const defCur = (p.protocol === 'openai-image' || p.protocol === 'gemini-native' || p.id === 'openrouter') ? '$' : '¥';
+    return { mode: 'none', currency: defCur, todaySpent: rec.todaySpent || 0, totalImages: rec.totalImages || 0 };
+  }
+
+  function renderBalanceWidget() {
+    if (!$('balValue')) return;
+    const p = getActiveProvider();
+    const hasKey = !!(p.key && p.key.trim().length > 4);
+    const bal = getDisplayedBalance(p);
+    const valEl = $('balValue');
+    valEl.classList.remove('low');
+
+    if (!hasKey) {
+      $('balLabel').textContent = '账户余额';
+      valEl.textContent = '未设密钥';
+      $('balSub').textContent = '配置供应商 API Key 后可查余额或记账';
+    } else if (bal.mode === 'live') {
+      $('balLabel').textContent = bal.source || '实时余额';
+      valEl.textContent = `${bal.currency}${bal.amount.toFixed(2)}`;
+      if (bal.amount < 5) valEl.classList.add('low');
+      const tm = bal.updatedAt ? new Date(bal.updatedAt) : null;
+      const hm = tm ? `${String(tm.getHours()).padStart(2, '0')}:${String(tm.getMinutes()).padStart(2, '0')}` : '';
+      $('balSub').textContent = `实时余额${hm ? ' · 更新于 ' + hm : ''}`;
+    } else if (bal.mode === 'ledger') {
+      $('balLabel').textContent = '估余（本地账本）';
+      valEl.textContent = `${bal.currency}${bal.amount.toFixed(2)}`;
+      if (bal.amount < 5) valEl.classList.add('low');
+      $('balSub').textContent = `自动按每次出图扣减 · 今日已用 ${bal.currency}${(bal.todaySpent || 0).toFixed(2)}`;
+    } else {
+      $('balLabel').textContent = '账户余额';
+      valEl.textContent = '点 ✎ 校准';
+      $('balSub').textContent = `官方未开放查余 · 今日估花 ${bal.currency}${(bal.todaySpent || 0).toFixed(2)} · 共 ${bal.totalImages || 0} 张`;
+    }
+    const portal = BILLING_URLS[p.id];
+    $('balPortalBtn').classList.toggle('hidden', !portal);
+  }
+
+  async function refreshActiveBalance(force = false) {
+    const p = getActiveProvider();
+    if (!p || !p.key || p.key.trim().length <= 4) { renderBalanceWidget(); return; }
+    const rec = getLedger(p.id);
+    if (!force && rec.liveCheckedAt && (Date.now() - rec.liveCheckedAt < 60000)) {
+      renderBalanceWidget();
+      return;
+    }
+    if (force && $('balRefreshBtn')) $('balRefreshBtn').disabled = true;
+    try {
+      const resp = await fetch('/__balance/query', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          providerId: p.id,
+          protocol: p.protocol,
+          base: p.base || (PROTOCOLS[p.protocol] && PROTOCOLS[p.protocol].defaultBase) || '',
+          key: p.key.trim()
+        })
+      });
+      if (!resp.ok) return;
+      const data = await resp.json();
+      rec.liveCheckedAt = Date.now();
+      if (data && data.supported && data.ok) {
+        rec.liveUnsupported = false;
+        rec.liveBalance = Number(data.amount) || 0;
+        rec.currency = data.currency || rec.currency || '¥';
+        rec.liveSource = data.source || '实时余额';
+        saveStore();
+        if (force) setStatus(`${p.name.split('（')[0]} 余额已刷新：${rec.currency}${rec.liveBalance.toFixed(2)}`, 'ok');
+      } else if (data && data.supported === false) {
+        rec.liveUnsupported = true;
+        rec.liveBalance = null;
+        saveStore();
+        if (force) setStatus(`${p.name.split('（')[0]} 未开放查余接口，可点 ✎ 校准本地账本`, '');
+      } else if (force && data && data.error) {
+        setStatus('查询余额失败：' + data.error, 'err');
+      }
+      renderTopbar();
+    } catch {}
+    finally {
+      if ($('balRefreshBtn')) $('balRefreshBtn').disabled = false;
+    }
+  }
+
+  function recordProviderSpend(provId, costInfo, imgCount) {
+    if (!imgCount) return;
+    const rec = getLedger(provId);
+    rec.totalImages = (Number(rec.totalImages) || 0) + imgCount;
+    if (costInfo && costInfo.amount > 0) {
+      rec.todaySpent = +((Number(rec.todaySpent) || 0) + costInfo.amount).toFixed(4);
+      if (rec.calibratedBalance != null && (!rec.currency || rec.currency === costInfo.currency)) {
+        rec.spentSinceCalib = +((Number(rec.spentSinceCalib) || 0) + costInfo.amount).toFixed(4);
+      }
+    }
+    saveStore();
+    renderTopbar();
+    if (!rec.liveUnsupported) refreshActiveBalance(false);
+  }
+
+  function openBalanceModal() {
+    const p = getActiveProvider();
+    const rec = getLedger(p.id);
+    const defCur = rec.currency || ((p.protocol === 'openai-image' || p.protocol === 'gemini-native' || p.id === 'openrouter') ? '$' : '¥');
+    const bal = getDisplayedBalance(p);
+    $('balModalInfo').textContent = `当前供应商：${p.name}。填好官网余额后，每次出图会自动按实时估价扣减，让你随时掌握剩余额度。`;
+    $('balInputVal').value = rec.calibratedBalance != null ? Math.max(0, Number(rec.calibratedBalance) - (Number(rec.spentSinceCalib) || 0)).toFixed(2) : '';
+    $('balCurrency').value = defCur;
+    $('balLedgerSummary').textContent =
+      `今日估算花费：${defCur}${(rec.todaySpent || 0).toFixed(2)}\n` +
+      `自上次校准已用：${defCur}${(rec.spentSinceCalib || 0).toFixed(2)}\n` +
+      `累计出图张数：${rec.totalImages || 0} 张` +
+      (bal.mode === 'live' ? `\n最近实查余额：${bal.currency}${bal.amount.toFixed(2)}` : '');
+    const portal = BILLING_URLS[p.id];
+    $('balModalPortalBtn').classList.toggle('hidden', !portal);
+    $('balanceModal').classList.remove('hidden');
+  }
+
+  function closeBalanceModal() {
+    $('balanceModal').classList.add('hidden');
+  }
+
+  async function openProviderBillingPortal() {
+    const p = getActiveProvider();
+    const url = BILLING_URLS[p.id];
+    if (!url) return;
+    try {
+      const resp = await fetch('/__open_url', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url })
+      });
+      if (!resp.ok) window.open(url, '_blank');
+    } catch {
+      window.open(url, '_blank');
+    }
   }
 
   /* =========================================================
@@ -3033,58 +3945,35 @@
   }
 
   /* =========================================================
-     8. 可选 LLM / VLM 提示词转译与「3 个灵感」引擎
+     8. 手选大语言模型 (LLM / VLM) 引擎（零硬编码停用模型）
      ========================================================= */
+  function getActiveLlmProfile() {
+    const tr = appCfg.translator || {};
+    const list = Array.isArray(tr.profiles) ? tr.profiles : [];
+    const active = list.find(x => x.id === tr.activeProfileId);
+    if (active && active.key && active.base && active.model) return active;
+    return list.find(x => x.key && x.base && x.model) || null;
+  }
+
   function resolveTranslatorEndpoint() {
-    const tr = appCfg.translator || { mode: 'auto', vision: true };
-    if (tr.mode === 'custom' && tr.key && tr.base && tr.model) {
-      return {
-        protocol: tr.protocol || 'openai-chat',
-        base: tr.base.replace(/\/+$/, ''),
-        model: tr.model.trim(),
-        key: tr.key.trim(),
-        authMode: tr.protocol === 'gemini-native' ? 'x-goog-api-key' : 'bearer',
-        vision: tr.vision !== false,
-        name: '自定义转译模型'
-      };
+    const prof = getActiveLlmProfile();
+    if (!prof) {
+      throw new Error('请先在底部或「设置 → 大语言模型 (LLM)」中添加并手选一个可用的模型');
     }
-    const order = [
-      { id: 'openrouter', proto: 'openai-chat', model: 'google/gemini-2.5-flash', vision: true },
-      { id: 'gemini', proto: 'gemini-native', model: 'gemini-2.5-flash', vision: true },
-      { id: 'openai', proto: 'openai-chat', model: 'gpt-4o-mini', vision: true },
-      { id: 'siliconflow', proto: 'openai-chat', model: 'Qwen/Qwen2.5-7B-Instruct', vision: false },
-      { id: 'volcengine', proto: 'openai-chat', model: 'doubao-1-5-pro-32k-250115', vision: false },
-      { id: 'minimax', proto: 'openai-chat', model: 'MiniMax-Text-01', vision: false, baseFix: b => b.endsWith('/v1') ? b : b + '/v1' }
-    ];
-    for (const c of order) {
-      const p = appCfg.providers.find(x => x.id === c.id && x.key && x.key.trim().length > 4);
-      if (p) {
-        const rawBase = (p.base || PROTOCOLS[p.protocol].defaultBase).replace(/\/+$/, '');
-        return {
-          protocol: c.proto,
-          base: c.baseFix ? c.baseFix(rawBase) : rawBase,
-          model: c.model,
-          key: p.key.trim(),
-          authMode: c.proto === 'gemini-native' ? (p.authMode || 'x-goog-api-key') : 'bearer',
-          vision: (tr.vision !== false) && c.vision,
-          name: `${p.name.split('（')[0]} (${c.model})`
-        };
-      }
-    }
-    const anyCompat = appCfg.providers.find(x => (x.protocol === 'openai-compat' || x.protocol === 'openai-chat-image') && x.key && x.key.trim().length > 4);
-    if (anyCompat) {
-      const rawBase = (anyCompat.base || PROTOCOLS[anyCompat.protocol].defaultBase).replace(/\/+$/, '');
-      return {
-        protocol: 'openai-chat',
-        base: rawBase,
-        model: 'gpt-4o-mini',
-        key: anyCompat.key.trim(),
-        authMode: 'bearer',
-        vision: tr.vision !== false,
-        name: `${anyCompat.name.split('（')[0]} (gpt-4o-mini)`
-      };
-    }
-    throw new Error('请先在「设置」中至少配置一个供应商密钥，或在「提示词转译助手」中指定专用模型');
+    const proto = prof.protocol || 'openai-chat';
+    return {
+      protocol: proto,
+      base: prof.base.trim().replace(/\/+$/, ''),
+      model: prof.model.trim(),
+      key: prof.key.trim(),
+      authMode: proto === 'gemini-native' ? 'x-goog-api-key' : 'bearer',
+      vision: !!prof.vision,
+      name: `${prof.name || 'LLM'} (${prof.model.trim()})`
+    };
+  }
+
+  function stripThinkTags(s) {
+    return String(s || '').replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
   }
 
   async function callTranslatorLLM(systemPrompt, userText, includeRefImg) {
@@ -3100,44 +3989,55 @@
       }
     }
 
-    if (ep.protocol === 'gemini-native') {
-      const parts = [];
-      if (smallRefDataUrl) {
-        const dp = dataUrlParts(smallRefDataUrl);
-        parts.push({ inlineData: { mimeType: dp.mimeType, data: dp.base64 } });
+    const sendOnce = async imgUrl => {
+      if (ep.protocol === 'gemini-native') {
+        const parts = [];
+        if (imgUrl) {
+          const dp = dataUrlParts(imgUrl);
+          parts.push({ inlineData: { mimeType: dp.mimeType, data: dp.base64 } });
+        }
+        parts.push({ text: userText });
+        const data = await fetchJson(`${ep.base}/v1beta/models/${encodeURIComponent(ep.model)}:generateContent`, {
+          method: 'POST',
+          headers: authHeaders(ep, true),
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: systemPrompt }] },
+            contents: [{ role: 'user', parts }],
+            generationConfig: { temperature: 0.7 }
+          })
+        }, ep.name);
+        const out = ((data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts) || [])
+          .map(x => x.text || '').join('');
+        return { text: stripThinkTags(out), via: ep.name };
       }
-      parts.push({ text: userText });
-      const data = await fetchJson(`${ep.base}/v1beta/models/${encodeURIComponent(ep.model)}:generateContent`, {
+
+      const userContent = imgUrl
+        ? [{ type: 'text', text: userText }, { type: 'image_url', image_url: { url: imgUrl } }]
+        : userText;
+      const data = await fetchJson(`${ep.base}/chat/completions`, {
         method: 'POST',
         headers: authHeaders(ep, true),
         body: JSON.stringify({
-          systemInstruction: { parts: [{ text: systemPrompt }] },
-          contents: [{ role: 'user', parts }],
-          generationConfig: { temperature: 0.7 }
+          model: ep.model,
+          temperature: 0.7,
+          messages: [
+            { role: 'system', content: systemPrompt },
+            { role: 'user', content: userContent }
+          ]
         })
       }, ep.name);
-      const out = ((data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts) || [])
-        .map(x => x.text || '').join('').trim();
-      return { text: out, via: ep.name };
-    }
+      const out = (data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content || '');
+      return { text: stripThinkTags(out), via: ep.name };
+    };
 
-    const userContent = smallRefDataUrl
-      ? [{ type: 'text', text: userText }, { type: 'image_url', image_url: { url: smallRefDataUrl } }]
-      : userText;
-    const data = await fetchJson(`${ep.base}/chat/completions`, {
-      method: 'POST',
-      headers: authHeaders(ep, true),
-      body: JSON.stringify({
-        model: ep.model,
-        temperature: 0.7,
-        messages: [
-          { role: 'system', content: systemPrompt },
-          { role: 'user', content: userContent }
-        ]
-      })
-    }, ep.name);
-    const out = (data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content || '').trim();
-    return { text: out, via: ep.name };
+    try {
+      return await sendOnce(smallRefDataUrl);
+    } catch (err) {
+      if (smallRefDataUrl && /(400|422|image|vision|multimodal|content|unsupported)/i.test(String(err.message || ''))) {
+        return await sendOnce(null);
+      }
+      throw err;
+    }
   }
 
   async function runEnhancePrompt() {
@@ -3248,6 +4148,542 @@
       $('enhanceBtn').disabled = false;
       $('ideasBtn').disabled = false;
     }
+  }
+
+  /* =========================================================
+     8.5 DIY 预设工坊 & ♪ 听歌修图（音画通感 + 可选联网搜索）
+     ========================================================= */
+  async function callOptionalWebSearch(query) {
+    const tr = appCfg.translator || {};
+    if (!tr.searchProvider || tr.searchProvider === 'none' || !tr.searchKey) {
+      return { used: false, answer: '', results: [] };
+    }
+    try {
+      const resp = await fetch('/__web_search', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ provider: tr.searchProvider, apiKey: tr.searchKey, query })
+      });
+      if (!resp.ok) return { used: false, answer: '', results: [] };
+      const data = await resp.json();
+      if (!data || !data.ok) return { used: false, answer: '', results: [] };
+      return { used: true, provider: tr.searchProvider, answer: data.answer || '', results: data.results || [] };
+    } catch {
+      return { used: false, answer: '', results: [] };
+    }
+  }
+
+  function openDiyModal(preset = null) {
+    state.editingPresetId = preset ? preset.id : null;
+    $('diyModalTitle').textContent = preset ? `✎ 编辑 DIY 预设 · ${preset.title}` : '⭐ 新建 DIY 预设';
+    $('diyBuzzInput').value = '';
+    $('diyBuzzStatus').textContent = '可配合设置中可选的 Bocha/Tavily 联网搜索新梗，或直接由你配置的任意 LLM 创作。';
+    $('diyBuzzStatus').className = 'hint-line';
+    $('diyTitle').value = (preset && preset.title) || '';
+    $('diyCat').value = (preset && preset.cat) || '我的风格';
+    $('diySub').value = (preset && preset.sub) || '';
+    const cols = (preset && Array.isArray(preset.colors) && preset.colors.length >= 3) ? preset.colors : ['#0a84ff', '#bf5af2', '#ff9f0a'];
+    $('diyC1').value = /^#[0-9a-f]{6}$/i.test(cols[0]) ? cols[0] : '#0a84ff';
+    $('diyC2').value = /^#[0-9a-f]{6}$/i.test(cols[1]) ? cols[1] : '#bf5af2';
+    $('diyC3').value = /^#[0-9a-f]{6}$/i.test(cols[2]) ? cols[2] : '#ff9f0a';
+    $('diyEditPrompt').value = (preset && preset.editPrompt) || '';
+    $('diyGenPrompt').value = (preset && preset.genPrompt) || '';
+    $('diyStyleBlend').value = (preset && preset.styleBlend) || '';
+    $('diyPresetModal').classList.remove('hidden');
+  }
+
+  function closeDiyModal() {
+    $('diyPresetModal').classList.add('hidden');
+    state.editingPresetId = null;
+  }
+
+  function saveDiyModal() {
+    const title = $('diyTitle').value.trim();
+    const editPrompt = $('diyEditPrompt').value.trim();
+    const genPrompt = $('diyGenPrompt').value.trim();
+    if (!title) { $('diyBuzzStatus').textContent = '请填写预设名称'; $('diyBuzzStatus').className = 'status-line err'; $('diyTitle').focus(); return; }
+    if (!editPrompt && !genPrompt) { $('diyBuzzStatus').textContent = '请至少填写改图或文生图提示词之一'; $('diyBuzzStatus').className = 'status-line err'; $('diyEditPrompt').focus(); return; }
+    const colors = [$('diyC1').value, $('diyC2').value, $('diyC3').value];
+    const id = state.editingPresetId || ('diy-' + Date.now());
+    const rec = {
+      id,
+      custom: true,
+      title,
+      cat: $('diyCat').value.trim() || '我的风格',
+      sub: $('diySub').value.trim() || '我的自定义视觉配方',
+      colors,
+      ratioHint: 'auto',
+      editPrompt: editPrompt || genPrompt,
+      genPrompt: genPrompt || editPrompt,
+      styleBlend: $('diyStyleBlend').value.trim() || `画面呈现「${title}」摄影色彩与质感氛围`
+    };
+    const list = appCfg.customPresets || [];
+    const idx = list.findIndex(x => x.id === id);
+    if (idx >= 0) list[idx] = rec;
+    else list.unshift(rec);
+    appCfg.customPresets = list;
+    saveStore();
+    closeDiyModal();
+    document.querySelectorAll('#presetCatBar .cat-pill').forEach(b => b.classList.toggle('on', b.dataset.cat === '__custom__'));
+    state.presetCat = '__custom__';
+    renderLookbook();
+    setStatus(`已保存 DIY 预设「${rec.title}」`, 'ok');
+  }
+
+  function deleteDiyPreset(id) {
+    appCfg.customPresets = (appCfg.customPresets || []).filter(x => x.id !== id);
+    if (state.activePresetId === id) state.activePresetId = null;
+    saveStore();
+    renderLookbook();
+    renderBlendBar();
+    setStatus('已删除该 DIY 预设', '');
+  }
+
+  function hideBuiltinPreset(id) {
+    const set = new Set(appCfg.hiddenBuiltins || []);
+    set.add(id);
+    appCfg.hiddenBuiltins = Array.from(set);
+    if (state.activePresetId === id) state.activePresetId = null;
+    saveStore();
+    renderLookbook();
+    renderBlendBar();
+    setStatus('已隐藏内置预设，可随时点「恢复隐藏内置」找回', '');
+  }
+
+  function restoreHiddenBuiltins() {
+    appCfg.hiddenBuiltins = [];
+    saveStore();
+    renderLookbook();
+    setStatus('已恢复全部内置预设', 'ok');
+  }
+
+  async function runDiyBuzzGenerate() {
+    const term = $('diyBuzzInput').value.trim();
+    if (!term) { $('diyBuzzStatus').textContent = '先输入一个风格/热梗名称，例如「撕拉片质感」'; $('diyBuzzStatus').className = 'status-line err'; return; }
+    $('diyBuzzBtn').disabled = true;
+    $('diyBuzzStatus').textContent = '正在搜索/构思视觉配方…';
+    $('diyBuzzStatus').className = 'status-line busy';
+    try {
+      const web = await callOptionalWebSearch(`${term} 摄影 风格 调色 特点`);
+      const webContext = web.used && (web.answer || web.results.length)
+        ? `\n参考联网资料：\n${web.answer ? web.answer + '\n' : ''}${web.results.map((r, i) => `${i + 1}. ${r.title}: ${r.snippet}`).join('\n')}`
+        : '';
+      const sys = '你是资深摄影色调与 AI 绘画提示词设计师。根据用户给的流行风格/热梗关键词，设计一套可直接用于 AI 修图/生图的完整预设。严格只输出合法 JSON 对象（不要 Markdown 代码块）：{"title":"4-8字预设名","sub":"16字内简介","cat":"我的风格","colors":["#hex1","#hex2","#hex3"],"editPrompt":"克制改图提示词（强调保持原主体五官/姿态/构图不变，只改光影/色调/质感）","genPrompt":"文生图提示词（完整画面光影镜头描述）","styleBlend":"30字内滤镜叠加后缀"}。三个 colors 务必是标准6位hex颜色。';
+      const { text, via } = await callTranslatorLLM(sys, `风格关键词：${term}${webContext}`, false);
+      const m = text.match(/\{[\s\S]*\}/);
+      if (!m) throw new Error('模型未返回有效 JSON，请重试');
+      const obj = JSON.parse(m[0]);
+      $('diyTitle').value = obj.title || term.slice(0, 12);
+      $('diySub').value = obj.sub || 'AI 定制视觉风格';
+      $('diyCat').value = obj.cat || '我的风格';
+      const cols = Array.isArray(obj.colors) ? obj.colors : [];
+      if (/^#[0-9a-f]{6}$/i.test(cols[0])) $('diyC1').value = cols[0];
+      if (/^#[0-9a-f]{6}$/i.test(cols[1])) $('diyC2').value = cols[1];
+      if (/^#[0-9a-f]{6}$/i.test(cols[2])) $('diyC3').value = cols[2];
+      $('diyEditPrompt').value = obj.editPrompt || '';
+      $('diyGenPrompt').value = obj.genPrompt || '';
+      $('diyStyleBlend').value = obj.styleBlend || '';
+      $('diyBuzzStatus').textContent = `✦ 已生成配方（${via}${web.used ? ' · 已结合联网搜索' : ''}），确认后点击「保存预设」`;
+      $('diyBuzzStatus').className = 'status-line ok';
+    } catch (e) {
+      $('diyBuzzStatus').textContent = '生成失败：' + e.message;
+      $('diyBuzzStatus').className = 'status-line err';
+    } finally {
+      $('diyBuzzBtn').disabled = false;
+    }
+  }
+
+  async function runMusicLookup(query, trackName = '', artistName = '') {
+    try {
+      const qs = new URLSearchParams({ q: query || '' });
+      if (trackName) qs.set('track', trackName);
+      if (artistName) qs.set('artist', artistName);
+      const resp = await fetch(`/__music_lookup?${qs.toString()}`);
+      if (!resp.ok) return { ok: false };
+      return await resp.json();
+    } catch {
+      return { ok: false };
+    }
+  }
+
+  function formatMs(ms) {
+    if (!ms || ms <= 0) return '';
+    const s = Math.round(ms / 1000);
+    const m = Math.floor(s / 60);
+    const r = String(s % 60).padStart(2, '0');
+    return `${m}:${r}`;
+  }
+
+  function stopMusicPreview() {
+    const au = $('musicPreviewAudio');
+    if (au) {
+      au.pause();
+      au.removeAttribute('src');
+    }
+    state.previewingUrl = '';
+    document.querySelectorAll('.music-play-btn.playing').forEach(b => {
+      b.classList.remove('playing');
+      b.textContent = '▶';
+    });
+  }
+
+  function toggleMusicPreview(url, btnEl) {
+    const au = $('musicPreviewAudio');
+    if (!au || !url) return;
+    if (state.previewingUrl === url && !au.paused) {
+      stopMusicPreview();
+      return;
+    }
+    stopMusicPreview();
+    state.previewingUrl = url;
+    if (btnEl) {
+      btnEl.classList.add('playing');
+      btnEl.textContent = '⏹';
+    }
+    au.src = url;
+    au.play().catch(() => { stopMusicPreview(); });
+  }
+
+  function renderSelectedTrackBadge() {
+    const box = $('musicSelectedBadge');
+    if (!box) return;
+    const t = state.selectedTrack;
+    if (!t) {
+      box.classList.add('hidden');
+      box.textContent = '';
+      return;
+    }
+    box.classList.remove('hidden');
+    box.textContent = '';
+    if (t.artworkUrl) box.append(h('img', { class: 'music-cov', src: t.artworkUrl, alt: t.title }));
+    box.append(
+      h('div', { class: 'music-cand-info' },
+        h('div', { class: 'music-cand-title' },
+          h('span', { class: 't-main', text: `已锁定：${t.title}` }),
+          t.album ? h('span', { class: 'music-ver-tag', text: t.album }) : null),
+        h('div', { class: 'music-cand-sub', text: [t.artist, t.genre, (t.releaseDate || '').slice(0, 4)].filter(Boolean).join(' · ') })),
+      t.previewUrl ? h('button', {
+        type: 'button',
+        class: 'music-play-btn' + (state.previewingUrl === t.previewUrl ? ' playing' : ''),
+        text: state.previewingUrl === t.previewUrl ? '⏹' : '▶',
+        title: '试听 30 秒片段确认版本',
+        onclick: ev => toggleMusicPreview(t.previewUrl, ev.currentTarget)
+      }) : null,
+      h('button', {
+        type: 'button',
+        class: 'pill-btn',
+        style: 'height:26px;font-size:11px',
+        text: '取消锁定',
+        onclick: () => {
+          state.selectedTrack = null;
+          renderSelectedTrackBadge();
+        }
+      })
+    );
+  }
+
+  async function runMusicSearch() {
+    const rawQ = $('musicQuery').value.trim();
+    if (!rawQ) {
+      $('musicStatus').textContent = '先输入歌名或歌手关键词，再点击「搜版本」';
+      $('musicStatus').className = 'status-line err';
+      $('musicQuery').focus();
+      return;
+    }
+    stopMusicPreview();
+    $('musicSearchBtn').disabled = true;
+    $('musicStatus').textContent = `正在从免费公共曲库检索「${rawQ}」的各歌手与改编版本…`;
+    $('musicStatus').className = 'status-line busy';
+    const box = $('musicCandidates');
+    box.textContent = '';
+    box.classList.add('hidden');
+    try {
+      const resp = await fetch(`/__music_search?q=${encodeURIComponent(rawQ)}`);
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const data = await resp.json();
+      const list = (data && data.ok && Array.isArray(data.candidates)) ? data.candidates : [];
+      if (!list.length) {
+        $('musicStatus').textContent = '公共曲库未找到匹配版本，可加歌手名重试，或直接点「✦ 解析音画」';
+        $('musicStatus').className = 'status-line';
+        return;
+      }
+      list.forEach(item => {
+        const labelStr = `${item.title} - ${item.artist}${item.album ? ' (' + item.album + ')' : ''}`;
+        const cov = item.artworkUrl
+          ? h('img', { class: 'music-cov', src: item.artworkUrl, alt: item.title })
+          : h('div', { class: 'music-cov', text: '♪' });
+        const metaTxt = [
+          item.artist,
+          item.genre,
+          (item.releaseDate || '').slice(0, 4),
+          formatMs(item.durationMs),
+          item.lyricsSnippet ? '含歌词' : ''
+        ].filter(Boolean).join(' · ');
+        const playBtn = item.previewUrl
+          ? h('button', {
+              type: 'button',
+              class: 'music-play-btn',
+              text: '▶',
+              title: '试听 30 秒片段',
+              onclick: ev => { ev.stopPropagation(); toggleMusicPreview(item.previewUrl, ev.currentTarget); }
+            })
+          : null;
+        box.append(h('div', {
+          class: 'music-cand',
+          onclick: () => {
+            state.selectedTrack = item;
+            $('musicQuery').value = labelStr;
+            box.classList.add('hidden');
+            renderSelectedTrackBadge();
+            $('musicStatus').textContent = `已选中「${item.artist} · ${item.title}」，点击「✦ 解析音画」按该版本生成调色指令`;
+            $('musicStatus').className = 'status-line ok';
+          }
+        },
+        cov,
+        h('div', { class: 'music-cand-info' },
+          h('div', { class: 'music-cand-title' },
+            h('span', { class: 't-main', text: item.title }),
+            item.album ? h('span', { class: 'music-ver-tag', text: item.album }) : null),
+          h('div', { class: 'music-cand-sub', text: metaTxt })),
+        playBtn));
+      });
+      box.classList.remove('hidden');
+      $('musicStatus').textContent = `找到 ${list.length} 个版本：点 ▶ 可试听 30 秒确认，点行即可锁定版本`;
+      $('musicStatus').className = 'status-line ok';
+    } catch (e) {
+      $('musicStatus').textContent = '搜版本失败：' + e.message;
+      $('musicStatus').className = 'status-line err';
+    } finally {
+      $('musicSearchBtn').disabled = false;
+    }
+  }
+
+  function drawMusicWaveform(peaks) {
+    const cvs = $('musicWave');
+    if (!cvs) return;
+    const w = Math.max(160, cvs.clientWidth || 240);
+    const ht = 34;
+    cvs.width = w;
+    cvs.height = ht;
+    const ctx = cvs.getContext('2d');
+    ctx.clearRect(0, 0, w, ht);
+    const n = peaks.length || 1;
+    const step = w / n;
+    const barW = Math.max(2, step * 0.62);
+    const grad = ctx.createLinearGradient(0, 0, w, 0);
+    grad.addColorStop(0, '#5ac8fa');
+    grad.addColorStop(0.5, '#0a84ff');
+    grad.addColorStop(1, '#bf5af2');
+    ctx.fillStyle = grad;
+    peaks.forEach((v, i) => {
+      const hVal = Math.max(4, Math.round(v * (ht - 6)));
+      const x = Math.round(i * step + (step - barW) / 2);
+      const y = Math.round((ht - hVal) / 2);
+      ctx.beginPath();
+      ctx.roundRect(x, y, barW, hVal, 2);
+      ctx.fill();
+    });
+  }
+
+  async function analyzeAudioFile(file) {
+    if (!file) return;
+    if (state.musicAudio && state.musicAudio.url) URL.revokeObjectURL(state.musicAudio.url);
+    const url = URL.createObjectURL(file);
+    $('musicAudioName').textContent = file.name;
+    $('musicAudio').src = url;
+    $('musicAudioBar').classList.remove('hidden');
+    $('musicMetrics').textContent = '';
+    $('musicMetrics').append(h('span', { class: 'dir-tag', text: '正在提取波形声学特征…' }));
+    if (!$('musicQuery').value.trim()) {
+      $('musicQuery').value = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ');
+    }
+
+    let summary = { fileName: file.name, url, durationSec: 0, bpmApprox: 0, energyLabel: '中等', brightLabel: '均衡' };
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) {
+        const ac = new AC();
+        const buf = await ac.decodeAudioData(await file.arrayBuffer());
+        summary.durationSec = Math.round(buf.duration);
+        const ch = buf.getChannelData(0);
+        const sr = buf.sampleRate;
+        const limit = Math.min(ch.length, sr * 45);
+        const bins = 48;
+        const block = Math.max(1, Math.floor(limit / bins));
+        const peaks = [];
+        let sumSq = 0, zcr = 0;
+        for (let b = 0; b < bins; b++) {
+          let m = 0;
+          const start = b * block;
+          const end = Math.min(limit, start + block);
+          for (let i = start; i < end; i++) {
+            const s = Math.abs(ch[i]);
+            if (s > m) m = s;
+            sumSq += ch[i] * ch[i];
+            if (i > start && ((ch[i] >= 0) !== (ch[i - 1] >= 0))) zcr++;
+          }
+          peaks.push(Math.min(1, m));
+        }
+        const maxPeak = Math.max(...peaks, 0.05);
+        drawMusicWaveform(peaks.map(x => x / maxPeak));
+
+        const rms = Math.sqrt(sumSq / Math.max(1, limit));
+        const zcrRate = zcr / Math.max(1, limit);
+        summary.energyLabel = rms > 0.22 ? '高燃强冲击' : rms < 0.09 ? '轻柔克制' : '舒缓均衡';
+        summary.brightLabel = zcrRate > 0.14 ? '通透清亮偏冷调' : zcrRate < 0.06 ? '温暖醇厚偏暗调' : '自然质感';
+
+        // 粗略节拍峰值估算
+        const win = Math.max(1, Math.floor(sr * 0.05));
+        const env = [];
+        for (let i = 0; i < limit; i += win) {
+          let e = 0;
+          for (let j = i; j < Math.min(limit, i + win); j++) e += ch[j] * ch[j];
+          env.push(Math.sqrt(e / win));
+        }
+        const avg = env.reduce((a, b) => a + b, 0) / Math.max(1, env.length);
+        let hits = 0, lastHit = -6;
+        for (let i = 1; i < env.length - 1; i++) {
+          if (env[i] > avg * 1.45 && env[i] >= env[i - 1] && env[i] > env[i + 1] && (i - lastHit) >= 5) {
+            hits++; lastHit = i;
+          }
+        }
+        const secs = limit / sr;
+        const rawBpm = Math.round((hits / Math.max(1, secs)) * 60);
+        summary.bpmApprox = Math.max(55, Math.min(175, rawBpm || 92));
+        await ac.close().catch(() => {});
+      }
+    } catch {}
+    state.musicAudio = summary;
+    $('musicMetrics').textContent = '';
+    $('musicMetrics').append(
+      summary.bpmApprox ? h('span', { class: 'dir-tag', text: `约 ${summary.bpmApprox} BPM` }) : null,
+      h('span', { class: 'dir-tag', text: `能量：${summary.energyLabel}` }),
+      h('span', { class: 'dir-tag', text: `音色：${summary.brightLabel}` })
+    );
+  }
+
+  async function runMusicAnalyze() {
+    const rawQ = $('musicQuery').value.trim();
+    if (!rawQ && !state.musicAudio) {
+      $('musicStatus').textContent = '请先输入歌名/分享文案，或上传一段本地音乐文件';
+      $('musicStatus').className = 'status-line err';
+      return;
+    }
+    $('musicAnalyzeBtn').disabled = true;
+    $('musicCandidates').classList.add('hidden');
+    stopMusicPreview();
+    $('musicStatus').textContent = '正在检索歌曲档案与歌词，并交由大模型进行音画通感转译…';
+    $('musicStatus').className = 'status-line busy';
+
+    try {
+      const sel = state.selectedTrack;
+      const searchName = sel ? `${sel.artist} ${sel.title}` : rawQ;
+      const [lookup, web] = await Promise.all([
+        (sel && sel.lyricsSnippet && sel.source === 'itunes')
+          ? Promise.resolve({ ok: true, track: sel, lyrics: { snippet: sel.lyricsSnippet } })
+          : (searchName ? runMusicLookup(searchName, sel ? sel.title : '', sel ? sel.artist : '') : Promise.resolve({ ok: false })),
+        searchName ? callOptionalWebSearch(`${searchName} 歌曲 曲风 氛围 情绪 乐评`) : Promise.resolve({ used: false, results: [] })
+      ]);
+
+      const evidenceTags = [];
+      const contextLines = [];
+      if (sel) {
+        const selInfo = `${sel.title} - ${sel.artist}${sel.album ? `（专辑/版本：${sel.album}）` : ''}${sel.genre ? ` [${sel.genre}]` : ''}${sel.releaseDate ? ` (${sel.releaseDate.slice(0, 4)})` : ''}`;
+        contextLines.push(`用户已精确选定的音乐版本：${selInfo}`);
+        evidenceTags.push(`♪ ${sel.artist} · ${sel.title}${sel.album ? ' (' + sel.album + ')' : ''}`);
+      } else if (rawQ) {
+        contextLines.push(`用户输入歌曲信息：${rawQ}`);
+      }
+      if (lookup && lookup.ok) {
+        if (!sel && lookup.track) {
+          const t = lookup.track;
+          const info = `${t.title || ''}${t.artist ? ' - ' + t.artist : ''}${t.genre ? ' [' + t.genre + ']' : ''}${t.releaseDate ? ' (' + t.releaseDate.slice(0, 4) + ')' : ''}`;
+          contextLines.push(`公共乐库匹配：${info}（专辑：${t.album || '未知'}）`);
+          evidenceTags.push(`♪ ${t.title || lookup.query}${t.genre ? ' · ' + t.genre : ''}`);
+        }
+        const lrcSnip = (sel && sel.lyricsSnippet) || (lookup.lyrics && lookup.lyrics.snippet) || '';
+        if (lrcSnip) {
+          contextLines.push(`歌词意象节选：\n${lrcSnip}`);
+          evidenceTags.push('已参考歌词意象');
+        }
+      }
+      if (state.musicAudio) {
+        const a = state.musicAudio;
+        contextLines.push(`本地音频声学特征：文件名=${a.fileName}，时长=${a.durationSec}s，约 ${a.bpmApprox} BPM，响度能量=${a.energyLabel}，高频明亮度=${a.brightLabel}`);
+        evidenceTags.push(`本地音频 ~${a.bpmApprox} BPM · ${a.energyLabel}`);
+      }
+      if (web.used && (web.answer || web.results.length)) {
+        contextLines.push(`联网乐评搜索摘要：${web.answer || ''}\n${web.results.map(x => `${x.title}: ${x.snippet}`).join(' | ')}`);
+        evidenceTags.push(`联网搜索 (${web.provider})`);
+      }
+
+      const hasRef = state.mode === 'edit' && state.picked.length > 0;
+      const proto = getProto();
+      const langTip = proto.langPref === 'en' ? '两个 prompt 请用专业摄影英文，其余中文字段用简体中文' : '全部字段用精炼画面感强的中文';
+      const sys = `你是音乐视觉导演与商业调色师。用户提供歌曲信息、歌词或声学节奏参数，请把音乐氛围转译为可直接送给 AI 修图/生图模型的视觉指令。不依赖特定大模型协议，${langTip}。严格只输出合法 JSON 对象（不要 Markdown 代码块）：{"songLabel":"歌曲与曲风简述","palette":["#hex1","#hex2","#hex3"],"synesthesia":"30字内音画通感解析（说明配色与光影理由）","safeGrade":{"label":"克制调色版","prompt":"严格保留原图人物五官、服装主体与构图不变，只精准调整色调光影与胶片氛围的指令"},"sceneRemix":{"label":"意境重塑版","prompt":"MV 电影级重构光影、氛围与背景意境的完整生图/重绘指令"},"styleBlend":"30字内可保存为滤镜预设的风格后缀"}`;
+
+      const { text, via } = await callTranslatorLLM(sys, contextLines.join('\n\n'), hasRef);
+      const m = text.match(/\{[\s\S]*\}/);
+      if (!m) throw new Error('模型未返回有效 JSON，请重试');
+      const res = JSON.parse(m[0]);
+      res._evidence = [...evidenceTags, `模型：${via}${hasRef ? ' · 已识图' : ''}`];
+      state.musicAnalysis = res;
+
+      const evBox = $('musicEvidence');
+      evBox.textContent = '';
+      res._evidence.forEach(t => evBox.append(h('span', { class: 'dir-tag', text: t })));
+
+      const palBox = $('musicPalette');
+      palBox.textContent = '';
+      const cols = Array.isArray(res.palette) && res.palette.length ? res.palette.slice(0, 3) : ['#0a84ff', '#bf5af2', '#ff9f0a'];
+      cols.forEach(c => palBox.append(h('i', { style: `background:${c}` })));
+
+      $('musicSummary').textContent = `♪ ${res.songLabel || rawQ || '本地音频'} — ${res.synesthesia || ''}`;
+      $('musicSafeText').textContent = (res.safeGrade && res.safeGrade.prompt) || '';
+      $('musicRemixText').textContent = (res.sceneRemix && res.sceneRemix.prompt) || '';
+      $('musicResultBox').classList.remove('hidden');
+      $('musicStatus').textContent = '✦ 音画配方已生成，可选择「克制调色」或「意境重塑」直接出图';
+      $('musicStatus').className = 'status-line ok';
+    } catch (e) {
+      $('musicStatus').textContent = '解析失败：' + e.message;
+      $('musicStatus').className = 'status-line err';
+      if (/配置/.test(e.message)) openSettings('__translator__');
+    } finally {
+      $('musicAnalyzeBtn').disabled = false;
+    }
+  }
+
+  function applyMusicPrompt(which, runNow) {
+    const a = state.musicAnalysis;
+    if (!a) return;
+    const text = which === 'safe' ? (a.safeGrade && a.safeGrade.prompt) : (a.sceneRemix && a.sceneRemix.prompt);
+    if (!text) return;
+    state.lastRawPrompt = $('prompt').value;
+    $('prompt').value = text;
+    updateCharCount();
+    $('undoPromptBtn').classList.remove('hidden');
+    $('musicTray').classList.add('hidden');
+    if (runNow) submit();
+    else {
+      $('prompt').focus();
+      setStatus(`已填入「${which === 'safe' ? '克制调色版' : '意境重塑版'}」音乐视觉指令`, 'ok');
+    }
+  }
+
+  function saveMusicAsDiyPreset() {
+    const a = state.musicAnalysis;
+    if (!a) return;
+    const cols = Array.isArray(a.palette) && a.palette.length >= 3 ? a.palette : ['#0a84ff', '#bf5af2', '#ff9f0a'];
+    const rawName = (a.songLabel || $('musicQuery').value.trim() || '听歌配色').slice(0, 18);
+    openDiyModal({
+      title: `♪ ${rawName}`.slice(0, 22),
+      cat: '我的风格',
+      sub: (a.synesthesia || '由听歌修图音画通感生成').slice(0, 36),
+      colors: cols,
+      editPrompt: (a.safeGrade && a.safeGrade.prompt) || '',
+      genPrompt: (a.sceneRemix && a.sceneRemix.prompt) || '',
+      styleBlend: a.styleBlend || (a.synesthesia || '')
+    });
   }
 
   /* =========================================================
@@ -3363,6 +4799,8 @@
       }
 
       if (files.length) {
+        const spentInfo = estimateCostInfo();
+        recordProviderSpend(provider.id, spentInfo, files.length);
         setStatus(autoSaved ? `完成（${elapsed}s），已自动写入「${outDir.name}」${autoSaved} 张` : `创作完成（${elapsed}s），共 ${files.length} 张`, 'ok');
         if (writeErrors.length) setHint('自动保存异常：' + writeErrors.join('；'));
         saveHistory(files, meta).then(loadHistory).catch(() => {});
@@ -3464,16 +4902,32 @@
     $('stageSplitLine').style.left = state.activeResult.split + '%';
   }
 
+  function syncStageFitSize() {
+    const wrap = $('stageFrameWrap');
+    if (!wrap) return;
+    const rect = wrap.getBoundingClientRect();
+    if (rect.width > 40 && rect.height > 40) {
+      wrap.style.setProperty('--stage-w', Math.max(140, Math.floor(rect.width - 20)) + 'px');
+      wrap.style.setProperty('--stage-h', Math.max(140, Math.floor(rect.height - 20)) + 'px');
+    }
+  }
+
+  if (typeof ResizeObserver === 'function' && $('stageFrameWrap')) {
+    new ResizeObserver(() => syncStageFitSize()).observe($('stageFrameWrap'));
+  }
+
   function renderStage() {
     const r = state.activeResult;
     if (!r) return;
     const f = r.files[r.index] || r.files[0];
+    const isPreview = !!r.previewOnly;
 
+    requestAnimationFrame(syncStageFitSize);
     renderVersionControls();
     const pills = $('stageMetaPills');
     pills.textContent = '';
     pills.append(
-      h('span', { class: 'hud-pill primary-tag', text: r.meta.mode === 'edit' ? '改图' : '文生图' }),
+      h('span', { class: 'hud-pill primary-tag', text: isPreview ? '原图预览' : (r.meta.mode === 'edit' ? '改图' : '文生图') }),
       h('span', { class: 'hud-pill', text: `${r.meta.providerName.split('（')[0]} · ${r.meta.modelLabel}` }),
       f && f.size ? h('span', { class: 'hud-pill tnum', text: f.size }) : null,
       r.elapsed ? h('span', { class: 'hud-pill tnum', text: `${r.elapsed}s` }) : null,
@@ -3483,7 +4937,7 @@
     const multi = r.files.length > 1;
     $('viewToggleBtn').classList.toggle('hidden', !multi);
     $('viewToggleBtn').textContent = r.gridMode ? '单图精览' : `网格视图 (${r.files.length})`;
-    $('stageSaveAllBtn').classList.toggle('hidden', r.files.filter(x => x.blob).length <= 1);
+    $('stageSaveAllBtn').classList.toggle('hidden', isPreview || r.files.filter(x => x.blob).length <= 1);
 
     if (r.gridMode && multi) {
       $('heroImgBox').classList.add('hidden');
@@ -3510,7 +4964,7 @@
         const src = f.objUrl || f.remoteUrl;
         $('heroAfter').src = src;
         $('stageBefore').src = r.beforeUrl || '';
-        const cmp = r.compareOn && !!r.beforeUrl;
+        const cmp = !isPreview && r.compareOn && !!r.beforeUrl;
         $('stageBeforeBox').classList.toggle('hidden', !cmp);
         $('stageSplitLine').classList.toggle('hidden', !cmp);
         $('stageBadgeL').classList.toggle('hidden', !cmp);
@@ -3519,15 +4973,16 @@
       }
     }
 
-    const canCompare = !!r.beforeUrl && !!f && !r.gridMode;
+    const canCompare = !isPreview && !!r.beforeUrl && !!f && !r.gridMode;
     $('stageSplitBtn').classList.toggle('hidden', !canCompare);
     $('stageSplitBtn').classList.toggle('on', canCompare && r.compareOn);
     $('stageHoldBtn').classList.toggle('hidden', !canCompare);
-    $('stageRefineBtn').classList.toggle('hidden', !f || !f.blob);
-    $('stageAppendRefBtn').classList.toggle('hidden', !f || !f.blob);
-    $('stageCopyBtn').classList.toggle('hidden', !f || !f.blob);
-    $('stageSaveBtn').classList.toggle('hidden', !f);
-    $('stageDeleteBtn').classList.toggle('hidden', !f);
+    $('stageRegenBtn').classList.toggle('hidden', isPreview);
+    $('stageRefineBtn').classList.toggle('hidden', isPreview || !f || !f.blob);
+    $('stageAppendRefBtn').classList.toggle('hidden', isPreview || !f || !f.blob);
+    $('stageCopyBtn').classList.toggle('hidden', isPreview || !f || !f.blob);
+    $('stageSaveBtn').classList.toggle('hidden', isPreview || !f);
+    $('stageDeleteBtn').classList.toggle('hidden', isPreview || !f);
     $('stageLightboxBtn').classList.toggle('hidden', !f);
 
     const det = $('stageDetails');
@@ -3562,6 +5017,12 @@
   });
   $('heroImgBox').addEventListener('pointermove', e => { if (stageDragging) moveStageSplit(e.clientX); });
   $('heroImgBox').addEventListener('pointerup', () => { stageDragging = false; });
+  $('heroImgBox').addEventListener('click', () => {
+    const r = state.activeResult;
+    if (!r || r.compareOn) return;
+    const f = r.files[r.index] || r.files[0];
+    if (f) openLightbox({ ...f, src: f.objUrl || f.remoteUrl }, r.beforeUrl, false);
+  });
 
   /* =========================================================
      10. 文件保存、文件夹授权与 IndexedDB 历史胶片轨
@@ -3861,9 +5322,108 @@
   /* =========================================================
      12. macOS 设置弹窗（供应商 + 提示词转译助手）
      ========================================================= */
+  function renderLlmTrigger() {
+    const prof = getActiveLlmProfile();
+    const btn = $('llmTrigger');
+    const txt = $('llmTriggerText');
+    if (btn && txt) {
+      if (prof) {
+        btn.classList.remove('unset');
+        btn.classList.add('ready');
+        txt.textContent = `${prof.name || 'LLM'} · ${prof.model}`;
+      } else {
+        btn.classList.add('unset');
+        btn.classList.remove('ready');
+        txt.textContent = '选择 LLM';
+      }
+    }
+    if ($('trTabDot')) $('trTabDot').classList.toggle('ok', !!prof);
+  }
+
+  function renderLlmPopover() {
+    const listEl = $('llmPopList');
+    if (!listEl) return;
+    listEl.textContent = '';
+    const tr = appCfg.translator || {};
+    const profiles = Array.isArray(tr.profiles) ? tr.profiles : [];
+    const active = getActiveLlmProfile();
+    if (!profiles.length) {
+      listEl.append(h('div', { class: 'hint-line', style: 'padding:12px 6px;text-align:center' },
+        '尚未添加大语言模型。\n点击下方「⚙ 配置 / 拉取在线模型」手选你的 LLM（DeepSeek / 千问 / 豆包 / MiniMax / 中转站等）。'));
+      return;
+    }
+    profiles.forEach(p => {
+      const isOn = (active && active.id === p.id) || tr.activeProfileId === p.id;
+      const ready = !!(p.key && p.base && p.model);
+      const card = h('div', {
+        class: 'llm-pop-item' + (isOn ? ' on' : ''),
+        onclick: () => {
+          appCfg.translator.activeProfileId = p.id;
+          saveStore();
+          renderLlmTrigger();
+          if (ready) {
+            toggleLlmPopover(false);
+            setStatus(`已切换大语言模型：${p.name || 'LLM'} (${p.model})`, 'ok');
+          } else {
+            renderLlmPopover();
+            openSettings('__translator__');
+          }
+        }
+      },
+      h('div', { class: 'llm-pop-top' },
+        h('strong', { text: p.name || '未命名 LLM' }),
+        h('span', { class: 'pt-sub', text: ready ? (p.vision ? 'VLM 识图' : '纯文本') : '待补全' })),
+      h('div', { class: 'llm-pop-sub', text: p.model ? p.model : '未填模型 ID' }));
+
+      if (isOn && Array.isArray(p.fetchedModels) && p.fetchedModels.length) {
+        const chipRow = h('div', { class: 'llm-pop-models' });
+        p.fetchedModels.slice(0, 12).forEach(mid => {
+          chipRow.append(h('button', {
+            type: 'button',
+            class: 'llm-mchip' + (p.model === mid ? ' on' : ''),
+            text: mid,
+            onclick: ev => {
+              ev.stopPropagation();
+              p.model = mid;
+              appCfg.translator.activeProfileId = p.id;
+              saveStore();
+              renderLlmTrigger();
+              toggleLlmPopover(false);
+              setStatus(`已选用模型：${mid}`, 'ok');
+            }
+          }));
+        });
+        card.append(chipRow);
+      }
+      listEl.append(card);
+    });
+  }
+
+  function toggleLlmPopover(force) {
+    const pop = $('llmPopover');
+    const willOpen = typeof force === 'boolean' ? force : pop.classList.contains('hidden');
+    if (willOpen) renderLlmPopover();
+    pop.classList.toggle('hidden', !willOpen);
+  }
+
   function openSettings(targetId) {
     state.draftProviders = JSON.parse(JSON.stringify(appCfg.providers));
-    state.draftTranslator = JSON.parse(JSON.stringify(appCfg.translator || { mode: 'auto', protocol: 'openai-chat', base: '', model: '', key: '', vision: true }));
+    const curTr = appCfg.translator || {};
+    state.draftTranslator = JSON.parse(JSON.stringify({
+      activeProfileId: curTr.activeProfileId || '',
+      profiles: Array.isArray(curTr.profiles) ? curTr.profiles : [],
+      searchProvider: curTr.searchProvider || 'none',
+      searchKey: curTr.searchKey || ''
+    }));
+    if (!state.draftTranslator.profiles.length) {
+      const defId = 'llm-' + Date.now();
+      state.draftTranslator.profiles.push({
+        id: defId, name: '我的 LLM', protocol: 'openai-chat',
+        base: '', key: '', model: '', vision: false, fetchedModels: []
+      });
+      state.draftTranslator.activeProfileId = defId;
+    }
+    state.editingLlmId = state.draftTranslator.activeProfileId || state.draftTranslator.profiles[0].id;
     state.editingTab = targetId === '__translator__'
       ? '__translator__'
       : (targetId && state.draftProviders.some(p => p.id === targetId) ? targetId : appCfg.activeProviderId);
@@ -3875,14 +5435,19 @@
 
   function syncDraftCurrent() {
     if (state.editingTab === '__translator__') {
-      state.draftTranslator = {
-        mode: $('trMode').value,
-        protocol: $('trProtocol').value,
-        base: $('trBase').value.trim().replace(/\/+$/, ''),
-        model: $('trModel').value.trim(),
-        key: $('trKey').value.trim(),
-        vision: $('trVision').checked
-      };
+      const tr = state.draftTranslator;
+      if (!tr) return;
+      const prof = (tr.profiles || []).find(x => x.id === state.editingLlmId);
+      if (prof) {
+        prof.name = $('trName').value.trim() || prof.name || '未命名 LLM';
+        prof.protocol = $('trProtocol').value || 'openai-chat';
+        prof.base = $('trBase').value.trim().replace(/\/+$/, '');
+        prof.key = $('trKey').value.trim();
+        prof.model = $('trModel').value.trim();
+        prof.vision = $('trVision').checked;
+      }
+      tr.searchProvider = $('trSearchProv').value || 'none';
+      tr.searchKey = $('trSearchKey').value.trim();
       return;
     }
     const p = state.draftProviders.find(x => x.id === state.editingTab);
@@ -3914,7 +5479,36 @@
         h('span', { class: 'pt-sub', text: proto.badge }),
         h('span', { class: 'pt-dot' + (ok ? ' ok' : '') }))));
     });
+    const tr = state.draftTranslator || {};
+    const llmOk = (tr.profiles || []).some(x => x.key && x.base && x.model);
+    if ($('trTabDot')) $('trTabDot').classList.toggle('ok', llmOk);
     $('translatorTabBtn').classList.toggle('on', state.editingTab === '__translator__');
+  }
+
+  function renderLlmFetchedChips(prof) {
+    const wrap = $('llmFetchedWrap');
+    const box = $('llmFetchedList');
+    const q = ($('llmFetchedSearch').value || '').trim().toLowerCase();
+    const all = (prof && Array.isArray(prof.fetchedModels)) ? prof.fetchedModels : [];
+    wrap.classList.toggle('hidden', !all.length);
+    box.textContent = '';
+    if (!all.length) return;
+    const filtered = q ? all.filter(id => id.toLowerCase().includes(q)) : all;
+    $('llmFetchedCount').textContent = `${filtered.length} / ${all.length} 个模型`;
+    filtered.slice(0, 120).forEach(mid => {
+      box.append(h('button', {
+        type: 'button',
+        class: 'llm-mchip' + ($('trModel').value.trim() === mid ? ' on' : ''),
+        text: mid,
+        onclick: () => {
+          $('trModel').value = mid;
+          if (prof) prof.model = mid;
+          renderLlmFetchedChips(prof);
+          $('trStatus').textContent = `已手动选定模型：${mid}`;
+          $('trStatus').className = 'status-line ok';
+        }
+      }));
+    });
   }
 
   function renderSettingsPane() {
@@ -3925,16 +5519,52 @@
     $('testConnBtn').classList.toggle('hidden', isTr);
 
     if (isTr) {
-      $('cfgTitle').textContent = '✦ 提示词转译助手 (LLM / VLM)';
+      $('cfgTitle').textContent = '✦ 手选大语言模型 (LLM / VLM)';
       $('deleteProvBtn').classList.add('hidden');
       const tr = state.draftTranslator;
-      $('trMode').value = tr.mode || 'auto';
-      $('trProtocol').value = tr.protocol || 'openai-chat';
-      $('trBase').value = tr.base || '';
-      $('trModel').value = tr.model || '';
-      $('trKey').value = tr.key || '';
-      $('trVision').checked = tr.vision !== false;
-      $('trCustomFields').classList.toggle('hidden', $('trMode').value !== 'custom');
+      const list = tr.profiles || [];
+      let prof = list.find(x => x.id === state.editingLlmId) || list[0];
+      if (prof) state.editingLlmId = prof.id;
+
+      const bar = $('llmProfileBar');
+      bar.textContent = '';
+      list.forEach(item => {
+        const isEdit = prof && prof.id === item.id;
+        const isAct = tr.activeProfileId === item.id;
+        bar.append(h('button', {
+          type: 'button',
+          class: 'cat-pill' + (isEdit ? ' on' : ''),
+          text: (isAct ? '★ ' : '') + (item.name || '未命名') + (item.model ? ` · ${item.model}` : ''),
+          onclick: () => { syncDraftCurrent(); state.editingLlmId = item.id; renderSettingsPane(); }
+        }));
+      });
+      $('delLlmProfileBtn').classList.toggle('hidden', list.length <= 1);
+      $('useLlmProfileBtn').classList.toggle('hidden', !prof || tr.activeProfileId === prof.id);
+
+      const copySel = $('llmCopyProvSelect');
+      copySel.textContent = '';
+      copySel.append(h('option', { value: '', text: '-- 从左侧已配置密钥的供应商导入 Key --' }));
+      (state.draftProviders || []).filter(p => p.key && p.key.trim().length > 4).forEach(p => {
+        copySel.append(h('option', { value: p.id, text: `${p.name}（复用 Key）` }));
+      });
+      $('llmTemplateSelect').value = '';
+
+      if (prof) {
+        $('trName').value = prof.name || '';
+        $('trProtocol').value = prof.protocol || 'openai-chat';
+        $('trBase').value = prof.base || '';
+        $('trKey').value = prof.key || '';
+        $('trKey').type = 'password';
+        $('toggleTrKey').textContent = '显示';
+        $('trModel').value = prof.model || '';
+        $('trVision').checked = !!prof.vision;
+        $('llmFetchedSearch').value = '';
+        renderLlmFetchedChips(prof);
+      }
+      $('trSearchProv').value = tr.searchProvider || 'none';
+      $('trSearchKey').value = tr.searchKey || '';
+      $('trStatus').textContent = '';
+      $('trStatus').className = 'status-line';
       return;
     }
 
@@ -3976,6 +5606,12 @@
       p.models = (p.models || []).filter(m => m.id && m.id.trim());
       if (!p.models.length) p.models = [{ id: 'default-image', label: '默认模型', maxRefs: 8, modes: ['edit', 'gen'] }];
     });
+    if (state.editingTab === '__translator__' && state.editingLlmId) {
+      state.draftTranslator.activeProfileId = state.editingLlmId;
+    }
+    if (!state.draftTranslator.profiles.some(x => x.id === state.draftTranslator.activeProfileId)) {
+      state.draftTranslator.activeProfileId = (state.draftTranslator.profiles[0] && state.draftTranslator.profiles[0].id) || '';
+    }
     appCfg.providers = state.draftProviders;
     appCfg.translator = state.draftTranslator;
     if (switchHere && state.editingTab !== '__translator__') {
@@ -3987,6 +5623,7 @@
     saveStore();
     closeSettings();
     renderTopbar();
+    renderLlmTrigger();
     renderInspector();
     setStatus('设置已保存', 'ok');
   }
@@ -4002,7 +5639,11 @@
   $('popManageBtn').onclick = () => { togglePopover(false); openSettings(appCfg.activeProviderId); };
   document.addEventListener('click', e => {
     if (!$('modelPopover').classList.contains('hidden') && !$('switcherWrap').contains(e.target)) togglePopover(false);
+    if (!$('llmPopover').classList.contains('hidden') && !$('llmSwitcherWrap').contains(e.target)) toggleLlmPopover(false);
   });
+
+  $('llmTrigger').onclick = e => { e.stopPropagation(); toggleLlmPopover(); };
+  $('openLlmManagerBtn').onclick = () => { toggleLlmPopover(false); openSettings('__translator__'); };
 
   $('healthBtn').onclick = () => openSettings(appCfg.activeProviderId);
   $('dirBtn').onclick = handleDirButton;
@@ -4026,7 +5667,19 @@
   window.addEventListener('dragleave', () => { dragDepth = Math.max(0, dragDepth - 1); if (!dragDepth) $('dropOverlay').classList.add('hidden'); });
   window.addEventListener('drop', e => {
     e.preventDefault(); dragDepth = 0; $('dropOverlay').classList.add('hidden');
-    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) addFiles(e.dataTransfer.files);
+    const fl = e.dataTransfer && e.dataTransfer.files;
+    if (!fl || !fl.length) return;
+    const arr = Array.from(fl);
+    const audios = arr.filter(f => (f.type && f.type.startsWith('audio/')) || /\.(mp3|wav|m4a|flac|ogg|aac)$/i.test(f.name));
+    const imgs = arr.filter(f => (f.type && f.type.startsWith('image/')) || /\.(jpe?g|png|webp|heic|heif)$/i.test(f.name));
+    if (audios.length) {
+      $('directorTray').classList.add('hidden');
+      $('ideasTray').classList.add('hidden');
+      $('musicTray').classList.remove('hidden');
+      analyzeAudioFile(audios[0]);
+      setStatus(`已载入音频「${audios[0].name}」，点击「✦ 解析音画」即可听歌修图`, 'ok');
+    }
+    if (imgs.length || !audios.length) addFiles(imgs.length ? imgs : fl);
   });
 
   document.addEventListener('paste', e => {
@@ -4055,11 +5708,104 @@
   $('clearAllBtn').onclick = () => {
     $('prompt').value = ''; $('negPrompt').value = ''; state.lastRawPrompt = null;
     state.activePresetId = null; state.selectedMods.clear();
-    $('undoPromptBtn').classList.add('hidden'); $('ideasTray').classList.add('hidden'); $('directorTray').classList.add('hidden');
+    $('undoPromptBtn').classList.add('hidden'); $('ideasTray').classList.add('hidden');
+    $('directorTray').classList.add('hidden'); $('musicTray').classList.add('hidden');
+    stopMusicPreview();
+    state.selectedTrack = null; renderSelectedTrackBadge(); $('musicCandidates').classList.add('hidden');
     updateCharCount();
     renderLookbook(); renderModChips(); renderBlendBar();
     while (state.picked.length) removePicked(state.picked.length - 1);
     setStatus('已清空输入与参考图', ''); setHint('');
+  };
+
+  $('musicBtn').onclick = () => {
+    $('directorTray').classList.add('hidden');
+    $('ideasTray').classList.add('hidden');
+    $('musicTray').classList.toggle('hidden');
+    if (!$('musicTray').classList.contains('hidden')) $('musicQuery').focus();
+  };
+  $('closeMusicBtn').onclick = () => { stopMusicPreview(); $('musicTray').classList.add('hidden'); };
+  $('musicPreviewAudio').addEventListener('ended', stopMusicPreview);
+  $('musicPreviewAudio').addEventListener('error', stopMusicPreview);
+  $('musicSearchBtn').onclick = runMusicSearch;
+  $('musicQuery').addEventListener('input', () => {
+    if (state.selectedTrack) {
+      const t = state.selectedTrack;
+      const locked = `${t.title} - ${t.artist}${t.album ? ' (' + t.album + ')' : ''}`;
+      if ($('musicQuery').value.trim() !== locked) {
+        state.selectedTrack = null;
+        renderSelectedTrackBadge();
+      }
+    }
+  });
+  $('musicUploadBtn').onclick = () => $('musicFileInput').click();
+  $('musicFileInput').onchange = e => {
+    const f = e.target.files[0]; e.target.value = '';
+    if (f) analyzeAudioFile(f);
+  };
+  $('musicAnalyzeBtn').onclick = runMusicAnalyze;
+  $('musicQuery').addEventListener('keydown', e => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      if (!state.selectedTrack && $('musicQuery').value.trim()) runMusicSearch();
+      else runMusicAnalyze();
+    }
+  });
+  $('musicSafeApplyBtn').onclick = () => applyMusicPrompt('safe', false);
+  $('musicSafeRunBtn').onclick = () => applyMusicPrompt('safe', true);
+  $('musicRemixApplyBtn').onclick = () => applyMusicPrompt('remix', false);
+  $('musicRemixRunBtn').onclick = () => applyMusicPrompt('remix', true);
+  $('musicSavePresetBtn').onclick = saveMusicAsDiyPreset;
+
+  $('openDiyModalBtn').onclick = () => openDiyModal(null);
+  $('closeDiyModalBtn').onclick = closeDiyModal;
+  $('cancelDiyBtn').onclick = closeDiyModal;
+  $('saveDiyBtn').onclick = saveDiyModal;
+  $('diyBuzzBtn').onclick = runDiyBuzzGenerate;
+  $('diyPresetModal').addEventListener('click', e => { if (e.target === $('diyPresetModal')) closeDiyModal(); });
+  $('restoreHiddenBtn').onclick = restoreHiddenBuiltins;
+  $('exportPresetsBtn').onclick = () => {
+    const list = appCfg.customPresets || [];
+    if (!list.length) { setStatus('还没有可导出的 DIY 预设，先点「+ DIY 预设」创建一个吧', 'err'); return; }
+    const blob = new Blob([JSON.stringify({ app: 'DaiXiu', type: 'presets', version: 1, presets: list }, null, 2)], { type: 'application/json' });
+    const a = h('a', { href: URL.createObjectURL(blob), download: `daixiu-presets-${stampText(new Date())}.json` });
+    document.body.append(a); a.click(); a.remove();
+    setStatus(`已导出 ${list.length} 个 DIY 预设包`, 'ok');
+  };
+  $('importPresetsBtn').onclick = () => $('importPresetsFile').click();
+  $('importPresetsFile').onchange = async e => {
+    const file = e.target.files[0]; e.target.value = '';
+    if (!file) return;
+    try {
+      const json = JSON.parse(await file.text());
+      const arr = Array.isArray(json) ? json : (json.presets || []);
+      if (!Array.isArray(arr) || !arr.length) throw new Error('文件里没有预设条目');
+      const cur = appCfg.customPresets || [];
+      let added = 0;
+      arr.forEach((raw, idx) => {
+        if (!raw || !raw.title) return;
+        cur.unshift({
+          id: 'diy-' + Date.now() + '-' + idx,
+          custom: true,
+          title: String(raw.title).slice(0, 24),
+          cat: String(raw.cat || '我的风格').slice(0, 16),
+          sub: String(raw.sub || '导入的预设').slice(0, 40),
+          colors: Array.isArray(raw.colors) && raw.colors.length >= 3 ? raw.colors.slice(0, 3) : ['#0a84ff', '#bf5af2', '#ff9f0a'],
+          ratioHint: raw.ratioHint || 'auto',
+          editPrompt: String(raw.editPrompt || raw.genPrompt || ''),
+          genPrompt: String(raw.genPrompt || raw.editPrompt || ''),
+          styleBlend: String(raw.styleBlend || '')
+        });
+        added++;
+      });
+      if (!added) throw new Error('未识别到有效预设字段');
+      appCfg.customPresets = cur;
+      saveStore();
+      document.querySelectorAll('#presetCatBar .cat-pill').forEach(b => b.classList.toggle('on', b.dataset.cat === '__custom__'));
+      state.presetCat = '__custom__';
+      renderLookbook();
+      setStatus(`成功导入 ${added} 个 DIY 预设`, 'ok');
+    } catch (err) { setStatus('导入预设失败：' + err.message, 'err'); }
   };
 
   $('closeDirectorBtn').onclick = () => $('directorTray').classList.add('hidden');
@@ -4174,7 +5920,150 @@
   $('lightbox').addEventListener('click', e => { if (e.target === $('lightbox') || e.target === $('lbStage')) closeLightbox(); });
 
   $('translatorTabBtn').onclick = () => { syncDraftCurrent(); state.editingTab = '__translator__'; renderSettingsNav(); renderSettingsPane(); };
-  $('trMode').onchange = () => $('trCustomFields').classList.toggle('hidden', $('trMode').value !== 'custom');
+  $('addLlmProfileBtn').onclick = () => {
+    syncDraftCurrent();
+    const id = 'llm-' + Date.now();
+    state.draftTranslator.profiles.push({
+      id, name: '新 LLM 配置', protocol: 'openai-chat',
+      base: '', key: '', model: '', vision: false, fetchedModels: []
+    });
+    state.editingLlmId = id;
+    renderSettingsPane();
+  };
+  $('useLlmProfileBtn').onclick = () => {
+    syncDraftCurrent();
+    if (state.editingLlmId) state.draftTranslator.activeProfileId = state.editingLlmId;
+    renderSettingsPane();
+    $('trStatus').textContent = '已设为当前默认使用的 LLM（点击底部「保存设置」生效）';
+    $('trStatus').className = 'status-line ok';
+  };
+  $('delLlmProfileBtn').onclick = () => {
+    const list = state.draftTranslator.profiles || [];
+    if (list.length <= 1) return;
+    state.draftTranslator.profiles = list.filter(x => x.id !== state.editingLlmId);
+    state.editingLlmId = state.draftTranslator.profiles[0].id;
+    if (state.draftTranslator.activeProfileId && !state.draftTranslator.profiles.some(x => x.id === state.draftTranslator.activeProfileId)) {
+      state.draftTranslator.activeProfileId = state.editingLlmId;
+    }
+    renderSettingsPane();
+  };
+  $('llmTemplateSelect').onchange = () => {
+    const t = LLM_TEMPLATES[$('llmTemplateSelect').value];
+    if (!t) return;
+    $('trName').value = t.name;
+    $('trProtocol').value = t.protocol;
+    $('trBase').value = t.base;
+    syncDraftCurrent();
+    renderSettingsPane();
+    $('trStatus').textContent = `已填入「${t.name}」接口地址，请填写 API Key 后点「↻ 拉取在线模型」或手填模型 ID`;
+    $('trStatus').className = 'status-line ok';
+  };
+  $('llmCopyProvSelect').onchange = () => {
+    const pid = $('llmCopyProvSelect').value;
+    if (!pid) return;
+    const p = (state.draftProviders || []).find(x => x.id === pid);
+    if (!p) return;
+    let base = (p.base || PROTOCOLS[p.protocol].defaultBase).replace(/\/+$/, '');
+    let proto = 'openai-chat';
+    if (p.protocol === 'gemini-native') {
+      proto = 'gemini-native';
+    } else if (p.id === 'minimax' || p.protocol === 'minimax-h3') {
+      if (!base.endsWith('/v1')) base += '/v1';
+    }
+    $('trName').value = `${p.name.split('（')[0]} LLM`;
+    $('trProtocol').value = proto;
+    $('trBase').value = base;
+    $('trKey').value = p.key || '';
+    syncDraftCurrent();
+    renderSettingsPane();
+    $('trStatus').textContent = `已复用「${p.name}」的 API Key 与接口地址，请点「↻ 拉取在线模型」或手填模型 ID`;
+    $('trStatus').className = 'status-line ok';
+  };
+  $('toggleTrKey').onclick = () => {
+    const hid = $('trKey').type === 'password';
+    $('trKey').type = hid ? 'text' : 'password';
+    $('toggleTrKey').textContent = hid ? '隐藏' : '显示';
+  };
+  $('llmFetchedSearch').addEventListener('input', () => {
+    const prof = (state.draftTranslator && state.draftTranslator.profiles || []).find(x => x.id === state.editingLlmId);
+    renderLlmFetchedChips(prof);
+  });
+  $('trModel').addEventListener('input', () => {
+    const prof = (state.draftTranslator && state.draftTranslator.profiles || []).find(x => x.id === state.editingLlmId);
+    if (prof) { prof.model = $('trModel').value.trim(); renderLlmFetchedChips(prof); }
+  });
+  $('fetchLlmModelsBtn').onclick = async () => {
+    syncDraftCurrent();
+    const prof = (state.draftTranslator.profiles || []).find(x => x.id === state.editingLlmId);
+    if (!prof || !prof.base || !prof.key) {
+      $('trStatus').textContent = '请先填写 API Base URL 与 API Key';
+      $('trStatus').className = 'status-line err';
+      return;
+    }
+    $('trStatus').textContent = '正在从接口实时拉取可用模型列表…';
+    $('trStatus').className = 'status-line busy';
+    $('fetchLlmModelsBtn').disabled = true;
+    try {
+      const base = prof.base.replace(/\/+$/, '');
+      const ep = { authMode: prof.protocol === 'gemini-native' ? 'x-goog-api-key' : 'bearer', key: prof.key };
+      const url = prof.protocol === 'gemini-native' ? `${base}/v1beta/models` : `${base}/models`;
+      const data = await fetchJson(url, { method: 'GET', headers: authHeaders(ep, false) }, prof.name || 'LLM');
+      const raw = data.data || data.models || [];
+      if (!Array.isArray(raw) || !raw.length) throw new Error('接口未返回模型列表（部分供应商不支持 /models，请直接在上方手填模型 ID）');
+      const ids = Array.from(new Set(raw.map(item => String(item.id || item.name || '').replace(/^models\//, '').trim()).filter(Boolean)));
+      prof.fetchedModels = ids;
+      renderLlmFetchedChips(prof);
+      $('trStatus').textContent = `已拉取 ${ids.length} 个在线模型，点击下方任意胶囊即可选用`;
+      $('trStatus').className = 'status-line ok';
+    } catch (e) {
+      $('trStatus').textContent = '拉取失败（可直接手填模型 ID）：' + e.message;
+      $('trStatus').className = 'status-line err';
+    } finally {
+      $('fetchLlmModelsBtn').disabled = false;
+    }
+  };
+  $('testLlmBtn').onclick = async () => {
+    syncDraftCurrent();
+    const prof = (state.draftTranslator.profiles || []).find(x => x.id === state.editingLlmId);
+    if (!prof || !prof.base || !prof.key || !prof.model) {
+      $('trStatus').textContent = '请先填好 Base URL、API Key 与模型 ID';
+      $('trStatus').className = 'status-line err';
+      return;
+    }
+    $('trStatus').textContent = `正在测试 ${prof.model} 对话连通性…`;
+    $('trStatus').className = 'status-line busy';
+    $('testLlmBtn').disabled = true;
+    const t0 = performance.now();
+    try {
+      const base = prof.base.replace(/\/+$/, '');
+      const proto = prof.protocol || 'openai-chat';
+      const ep = { authMode: proto === 'gemini-native' ? 'x-goog-api-key' : 'bearer', key: prof.key };
+      let reply = '';
+      if (proto === 'gemini-native') {
+        const data = await fetchJson(`${base}/v1beta/models/${encodeURIComponent(prof.model)}:generateContent`, {
+          method: 'POST',
+          headers: authHeaders(ep, true),
+          body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'Reply OK' }] }], generationConfig: { maxOutputTokens: 16 } })
+        }, prof.name || 'LLM');
+        reply = (((data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts) || [])[0] || {}).text || 'OK';
+      } else {
+        const data = await fetchJson(`${base}/chat/completions`, {
+          method: 'POST',
+          headers: authHeaders(ep, true),
+          body: JSON.stringify({ model: prof.model, max_tokens: 16, messages: [{ role: 'user', content: 'Reply OK' }] })
+        }, prof.name || 'LLM');
+        reply = (data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || 'OK';
+      }
+      const ms = Math.round(performance.now() - t0);
+      $('trStatus').textContent = `连通成功 (${ms}ms)：${stripThinkTags(reply).slice(0, 50)}`;
+      $('trStatus').className = 'status-line ok';
+    } catch (e) {
+      $('trStatus').textContent = '测试失败：' + e.message;
+      $('trStatus').className = 'status-line err';
+    } finally {
+      $('testLlmBtn').disabled = false;
+    }
+  };
   $('cfgProtocol').onchange = () => {
     const p = state.draftProviders.find(x => x.id === state.editingTab);
     if (!p) return;
@@ -4248,7 +6137,19 @@
       const url = p.protocol === 'gemini-native' ? `${base}/v1beta/models` : (p.protocol === 'minimax-h3' ? `${base}/v1/models` : `${base}/models`);
       const res = await fetch(url, { method: 'GET', headers: authHeaders(p, false) });
       if (res.status === 401 || res.status === 403) throw new Error(`鉴权失败 (HTTP ${res.status})`);
-      st.textContent = `连接可达 (HTTP ${res.status})，配置有效`; st.className = 'status-line ok';
+      let balHint = '';
+      try {
+        const bRes = await fetch('/__balance/query', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ providerId: p.id, protocol: p.protocol, base, key: p.key })
+        });
+        if (bRes.ok) {
+          const bData = await bRes.json();
+          if (bData && bData.supported && bData.ok) balHint = ` · 实时余额 ${bData.currency}${Number(bData.amount).toFixed(2)}`;
+        }
+      } catch {}
+      st.textContent = `连接可达 (HTTP ${res.status})，配置有效${balHint}`; st.className = 'status-line ok';
     } catch (e) { st.textContent = '连接异常：' + e.message; st.className = 'status-line err'; }
   };
   $('saveSettingsBtn').onclick = () => commitSettings(false);
@@ -4261,7 +6162,11 @@
     const keep = confirm('导出配置 JSON：\n「确定」= 包含 API Key（个人备份）\n「取消」= 脱敏导出（不含密钥，可分享）');
     const copy = JSON.parse(JSON.stringify(state.draftProviders));
     const tr = JSON.parse(JSON.stringify(state.draftTranslator));
-    if (!keep) { copy.forEach(p => { p.key = ''; }); tr.key = ''; }
+    if (!keep) {
+      copy.forEach(p => { p.key = ''; });
+      (tr.profiles || []).forEach(lp => { lp.key = ''; });
+      tr.searchKey = '';
+    }
     const blob = new Blob([JSON.stringify({ version: 2, providers: copy, translator: tr }, null, 2)], { type: 'application/json' });
     const a = h('a', { href: URL.createObjectURL(blob), download: `daixiu-config-${stampText(new Date())}.json` });
     document.body.append(a); a.click(); a.remove();
@@ -4295,21 +6200,274 @@
       jumpToEditStep(state.editCursor + 1);
     } else if (e.key === 'Escape') {
       if (!$('lightbox').classList.contains('hidden')) closeLightbox();
+      else if (!$('balanceModal').classList.contains('hidden')) closeBalanceModal();
+      else if (!$('updateModal').classList.contains('hidden')) closeUpdateModal();
+      else if (!$('diyPresetModal').classList.contains('hidden')) closeDiyModal();
       else if (!$('settingsModal').classList.contains('hidden')) closeSettings();
+      else if (!$('llmPopover').classList.contains('hidden')) toggleLlmPopover(false);
       else if (!$('modelPopover').classList.contains('hidden')) togglePopover(false);
+      else if (!$('musicTray').classList.contains('hidden')) $('musicTray').classList.add('hidden');
       else if (!$('directorTray').classList.contains('hidden')) $('directorTray').classList.add('hidden');
       else if (!$('ideasTray').classList.contains('hidden')) $('ideasTray').classList.add('hidden');
     }
   });
   window.addEventListener('beforeunload', e => { if (state.busy) { e.preventDefault(); e.returnValue = ''; } });
 
+  /* =========================================================
+     14. 内置更新器 (GitHub Releases 检查 / 下载 / 重启替换)
+     ========================================================= */
+  const updaterState = { info: null, pollTimer: null };
+  function formatBytes(n) {
+    if (!n || n <= 0) return '0 B';
+    if (n < 1024 * 1024) return (n / 1024).toFixed(0) + ' KB';
+    return (n / (1024 * 1024)).toFixed(1) + ' MB';
+  }
+
+  function openUpdateModal() {
+    $('updMirrorInput').value = appCfg.updaterMirror || '';
+    $('updateModal').classList.remove('hidden');
+    checkForUpdates(false);
+    pollUpdateStatus();
+  }
+
+  function closeUpdateModal() {
+    $('updateModal').classList.add('hidden');
+    if (updaterState.pollTimer) {
+      clearTimeout(updaterState.pollTimer);
+      updaterState.pollTimer = null;
+    }
+  }
+
+  async function checkForUpdates(silent = false) {
+    if (!silent) {
+      $('updCheckBtn').disabled = true;
+      $('updStatusMsg').textContent = '正在连接 GitHub Releases 获取版本信息…';
+      $('updStatusMsg').className = 'status-line busy';
+      $('updStatusPill').textContent = '检查中';
+      $('updStatusPill').className = 'hud-pill';
+    }
+    try {
+      const mirror = (appCfg.updaterMirror || '').trim();
+      const resp = await fetch(`/__update/check?mirror=${encodeURIComponent(mirror)}`);
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const data = await resp.json();
+      updaterState.info = data;
+      $('updCurVer').textContent = 'v' + (data.currentVersion || '1.1.0');
+      if (data.ok && data.hasUpdate) {
+        $('updateBtn').classList.add('has-upd');
+        $('updateBtnText').textContent = `v${data.latestVersion} 可用`;
+      } else {
+        $('updateBtn').classList.remove('has-upd');
+        $('updateBtnText').textContent = '更新';
+      }
+      if (!silent || !$('updateModal').classList.contains('hidden')) renderUpdateInfo(data);
+    } catch (e) {
+      if (!silent) {
+        $('updStatusPill').textContent = '不可用';
+        $('updStatusPill').className = 'hud-pill';
+        $('updStatusMsg').textContent = '检查更新失败（仅 DaiXiu.exe 桌面版内置后端支持检查与自动更新）：' + e.message;
+        $('updStatusMsg').className = 'status-line err';
+      }
+    } finally {
+      if (!silent) $('updCheckBtn').disabled = false;
+    }
+  }
+
+  function renderUpdateInfo(data) {
+    if (!data) return;
+    $('updCurVer').textContent = 'v' + (data.currentVersion || '1.1.0');
+    if (!data.ok) {
+      $('updLatestVer').textContent = '检查失败';
+      $('updStatusPill').textContent = '网络异常';
+      $('updStatusPill').className = 'hud-pill';
+      $('updStatusMsg').textContent = data.error || '无法连接 GitHub Releases，可配置加速镜像或点击「打开发布页」';
+      $('updStatusMsg').className = 'status-line err';
+      $('updDownloadBtn').classList.add('hidden');
+      return;
+    }
+    $('updLatestVer').textContent = data.tagName || ('v' + data.latestVersion);
+    $('updMeta').textContent = data.asset
+      ? `发布文件：${data.asset.name} (${formatBytes(data.asset.size)})${data.publishedAt ? ' · 发布于 ' + data.publishedAt.slice(0, 10) : ''}`
+      : '该版本暂未附带 Windows EXE/ZIP 附件';
+    if (data.notes && data.notes.trim()) {
+      $('updNotes').textContent = data.notes.trim();
+      $('updNotes').classList.remove('hidden');
+    } else {
+      $('updNotes').classList.add('hidden');
+    }
+    if (data.hasUpdate) {
+      $('updStatusPill').textContent = '发现新版本';
+      $('updStatusPill').className = 'hud-pill primary-tag';
+      $('updStatusMsg').textContent = data.asset
+        ? `发现新版本 ${data.tagName}，点击「下载更新」即可准备自动安装`
+        : '发现新版本，但未匹配到可执行更新包，请打开发布页查看';
+      $('updStatusMsg').className = 'status-line ok';
+      $('updDownloadBtn').classList.toggle('hidden', !data.asset);
+    } else {
+      $('updStatusPill').textContent = '已是最新';
+      $('updStatusPill').className = 'hud-pill';
+      $('updStatusMsg').textContent = '当前已经是最新版本，无需更新。';
+      $('updStatusMsg').className = 'status-line ok';
+      $('updDownloadBtn').classList.add('hidden');
+    }
+  }
+
+  async function pollUpdateStatus() {
+    try {
+      const resp = await fetch('/__update/status');
+      if (!resp.ok) return;
+      const st = await resp.json();
+      const active = st.state === 'downloading' || st.state === 'extracting' || st.state === 'ready' || st.state === 'applying';
+      $('updProgressWrap').classList.toggle('hidden', !active && st.state !== 'error');
+      $('updProgressBar').style.width = `${st.percent || 0}%`;
+      if (st.state === 'downloading') {
+        $('updProgressText').textContent = `${st.percent || 0}% · ${formatBytes(st.downloaded)}${st.total ? ' / ' + formatBytes(st.total) : ''}`;
+        $('updStatusMsg').textContent = st.message || '正在下载更新包…';
+        $('updStatusMsg').className = 'status-line busy';
+        $('updDownloadBtn').disabled = true;
+        $('updApplyBtn').classList.add('hidden');
+      } else if (st.state === 'extracting') {
+        $('updProgressText').textContent = '正在解压校验更新包…';
+        $('updStatusMsg').textContent = st.message || '正在解压并校验更新包…';
+        $('updStatusMsg').className = 'status-line busy';
+        $('updDownloadBtn').disabled = true;
+      } else if (st.state === 'ready') {
+        $('updProgressText').textContent = `100% · ${formatBytes(st.total)} · 校验通过`;
+        $('updStatusMsg').textContent = st.message || '更新包已就绪，点击「立即重启并安装」即可自动替换生效';
+        $('updStatusMsg').className = 'status-line ok';
+        $('updDownloadBtn').classList.add('hidden');
+        $('updDownloadBtn').disabled = false;
+        $('updApplyBtn').classList.remove('hidden');
+      } else if (st.state === 'applying') {
+        $('updProgressText').textContent = '正在关闭并替换为新版本…';
+        $('updStatusMsg').textContent = st.message || '正在重启并安装新版本…';
+        $('updStatusMsg').className = 'status-line busy';
+        $('updApplyBtn').disabled = true;
+      } else if (st.state === 'error') {
+        $('updProgressText').textContent = '更新失败';
+        $('updStatusMsg').textContent = st.error || st.message || '下载更新失败';
+        $('updStatusMsg').className = 'status-line err';
+        $('updDownloadBtn').disabled = false;
+        $('updApplyBtn').classList.add('hidden');
+      }
+      if ((st.state === 'downloading' || st.state === 'extracting' || st.state === 'applying') && !$('updateModal').classList.contains('hidden')) {
+        updaterState.pollTimer = setTimeout(pollUpdateStatus, 450);
+      }
+    } catch {}
+  }
+
+  async function startUpdateDownload() {
+    const info = updaterState.info;
+    if (!info || !info.asset) return;
+    $('updDownloadBtn').disabled = true;
+    try {
+      const resp = await fetch('/__update/download', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          downloadUrl: info.asset.downloadUrl,
+          assetName: info.asset.name,
+          targetVersion: info.latestVersion || info.tagName,
+          mirror: (appCfg.updaterMirror || '').trim()
+        })
+      });
+      const res = await resp.json();
+      if (!resp.ok || !res.ok) throw new Error(res.error || `HTTP ${resp.status}`);
+      pollUpdateStatus();
+    } catch (e) {
+      $('updStatusMsg').textContent = '启动下载失败：' + e.message;
+      $('updStatusMsg').className = 'status-line err';
+      $('updDownloadBtn').disabled = false;
+    }
+  }
+
+  async function applyStagedUpdate() {
+    $('updApplyBtn').disabled = true;
+    try {
+      const resp = await fetch('/__update/apply', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: '{}'
+      });
+      const res = await resp.json();
+      if (!resp.ok || !res.ok) throw new Error(res.error || `HTTP ${resp.status}`);
+      $('updStatusMsg').textContent = '更新器已启动，程序将在 1 秒内自动关闭并重启到最新版本…';
+      $('updStatusMsg').className = 'status-line busy';
+    } catch (e) {
+      $('updStatusMsg').textContent = '安装失败：' + e.message;
+      $('updStatusMsg').className = 'status-line err';
+      $('updApplyBtn').disabled = false;
+    }
+  }
+
+  async function openReleasePage() {
+    const url = (updaterState.info && updaterState.info.releaseUrl) || 'https://github.com/SkylarXenophonXun/DaiXiu/releases';
+    try {
+      const resp = await fetch('/__open_url', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url })
+      });
+      if (!resp.ok) window.open(url, '_blank');
+    } catch {
+      window.open(url, '_blank');
+    }
+  }
+
+  $('updateBtn').onclick = openUpdateModal;
+  $('closeUpdateModalBtn').onclick = closeUpdateModal;
+  $('updateModal').addEventListener('click', e => { if (e.target === $('updateModal')) closeUpdateModal(); });
+  $('updCheckBtn').onclick = () => checkForUpdates(false);
+  $('updDownloadBtn').onclick = startUpdateDownload;
+  $('updApplyBtn').onclick = applyStagedUpdate;
+  $('updOpenPageBtn').onclick = openReleasePage;
+  $('updMirrorInput').addEventListener('input', () => {
+    appCfg.updaterMirror = $('updMirrorInput').value.trim();
+    saveStore();
+  });
+
+  $('balRefreshBtn').onclick = () => refreshActiveBalance(true);
+  $('balCalibBtn').onclick = openBalanceModal;
+  $('balPortalBtn').onclick = openProviderBillingPortal;
+  $('closeBalModalBtn').onclick = closeBalanceModal;
+  $('balModalPortalBtn').onclick = openProviderBillingPortal;
+  $('balanceModal').addEventListener('click', e => { if (e.target === $('balanceModal')) closeBalanceModal(); });
+  $('balSaveBtn').onclick = () => {
+    const val = Number($('balInputVal').value);
+    if (isNaN(val) || val < 0) {
+      $('balLedgerSummary').textContent = '请输入有效的非负数字余额（如 50.00）';
+      return;
+    }
+    const p = getActiveProvider();
+    const rec = getLedger(p.id);
+    rec.calibratedBalance = +val.toFixed(4);
+    rec.currency = $('balCurrency').value || '¥';
+    rec.spentSinceCalib = 0;
+    saveStore();
+    closeBalanceModal();
+    renderTopbar();
+    setStatus(`已校准「${p.name.split('（')[0]}」本地余额：${rec.currency}${val.toFixed(2)}`, 'ok');
+  };
+  $('balClearBtn').onclick = () => {
+    const p = getActiveProvider();
+    const rec = getLedger(p.id);
+    rec.calibratedBalance = null;
+    rec.spentSinceCalib = 0;
+    saveStore();
+    closeBalanceModal();
+    renderTopbar();
+    setStatus(`已清除「${p.name.split('（')[0]}」的本地余额校准`, '');
+  };
+
   applyTheme(appCfg.theme);
   renderLookbook();
   renderTopbar();
+  renderLlmTrigger();
   renderInspector();
   updateCharCount();
   loadHistory();
   restoreOutDir();
+  setTimeout(() => checkForUpdates(true), 2500);
 })();
 </script>
 </body>

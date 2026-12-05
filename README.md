@@ -1,75 +1,54 @@
-# DaiXiu 1.0（代修）
+# DaiXiu 1.1（代修）
 
-> **Apple-inspired Spatial Liquid Glass AI Image Studio · 全模型通用 AI 代修图与视觉生成工作台**
+> Apple-inspired Spatial Liquid Glass AI Image Studio · 全模型通用 AI 代修图与视觉生成工作台
 
-**DaiXiu 1.0**（谐音“代修图”）是一个**零前端框架依赖、支持全主流生图/改图协议、内置本地零跨域代理**的 AI 视觉工作台。既可以直接用浏览器打开单文件 [daixiu.html](daixiu.html)，也可以通过极简 Python (`pywebview`) 封装为独立桌面应用 `DaiXiu.exe`，彻底告别浏览器 CORS 跨域拦截。
-
----
-
-## 核心亮点
-
-- **Apple 式空间液态玻璃美学**：
-  - 默认 **曜石黑暗房** + 一键切换 **陶瓷浅色**，随当前模型品牌实时变换环境极光。
-  - 三区空间布局：左侧本地历史胶片轨 + 中央沉浸大画布（直接内置 **交互式左右滑块对比原图**）+ 右侧触感参数检视器（零原生丑陋下拉框）。
-- **真正顺手的 P 图交互闭环**：
-  - **版本时间线栈（`v1 → v2 → v3`）**：顶部 `↩ 撤回` / `↪ 重做`（支持 `Ctrl+Z` / `Ctrl+Shift+Z`），随时跳回任意历史修改步。
-  - **防堆叠精修**：区分「继续精修（直接替换唯一底图 `图1`）」与「`+ 叠图参考`（追加 `图2 / 图3` 多图合成）」。
-  - **一键删除 + 5 秒防误删撤销 + `↻ 重画`**：对不满意的结果随手删（同时同步清理本地历史记录），并支持 5 秒浮窗撤销。
-- **小白友好：「✦ AI 导演转译」与「✦ 3 个灵感」**：
-  - **AI 导演对比卡片**：将口语化想法转译为匹配当前生图模型的专业指令，支持 **VLM 识图参考**、中文修改摘要、关键词增强标签，预览满意再采纳生成。
-  - **3 个灵感方向**：拆解出 3 套含配色板与中文摘要的审美方案，支持「填入微调」或「直接生成」。
-  - **12 套分类工作流预设**：涵盖 `实用改图`（智能换背景、一键去路人、人像精修、苹果商业棚拍、局部换装、昼夜切换）、`摄影光影`、`艺术风格`，支持不覆盖原文的「画风叠加」。
-- **桌面版内置零跨域本地代理**：
-  - 通过 `127.0.0.1` 原生转发所有外部 `fetch` 请求，**火山豆包、OpenAI、Gemini、MiniMax、OpenRouter、硅基流动及私有中转站 100% 无视 CORS 拦截**。
+**DaiXiu**（谐音“代修图”）是一个零前端框架依赖、支持全主流生图/改图协议、内置本地零跨域代理的 Windows 桌面端 AI 视觉工作台（`DaiXiu.exe`，基于 Python `pywebview` + Edge WebView2 + 本地守护代理），彻底解决直连 API 的 CORS 跨域拦截问题，并内置音乐/联网检索后端。
 
 ---
 
-## 支持的模型与协议适配器
+## v1.1 核心更新
 
-| 协议适配器 | 适用平台 / 模型 | 说明 |
-| :--- | :--- | :--- |
-| `minimax-h3` | MiniMax `MiniMax-H3-Image` / `Highspeed` | 支持 1~16 张参考图、1K/2K/4K 与实时参考估价 |
-| `openai-image` | OpenAI `gpt-image-1.5` / `1` / `mini`、`dall-e-3` | 文生图 JSON + 改图自动封装 `FormData`，支持透明背景与画质调节 |
-| `gemini-native` | Google Gemini `3.1-flash-image` / `3-pro-image` / `2.5-flash-image` | 原生 `generateContent` 多模态生图与改图 |
-| `volcengine-seedream` | 火山引擎 豆包 `Seedream 4.5` / `4.0` / `3.0` | 支持官方模型与自定义推理接入点 `ep-...` |
-| `openai-chat-image` | OpenRouter 聚合多模态出图 | 走 `/chat/completions` (`modalities: ["image", "text"]`) |
-| `openai-compat` | 硅基流动（Qwen-Image / FLUX / Kolors）、NewAPI / OneAPI | 支持自动拉取 `/models`、自定义改图封装、`Negative Prompt` 与 `Seed` |
+- **🖼️ 舞台完整自适应预览**：修复小窗口或长图/宽图在主舞台被裁切、必须点开全屏灯箱才能看全的问题；拖入或粘贴参考图即可直接在主舞台完整预览，点击成片即可一键打开全屏灯箱。
+- **♪ 听歌修图（全 LLM 通用）**：
+  - 支持输入歌名/歌手、粘贴网易云/QQ音乐分享文案，或直接拖入/上传本地音频（`MP3 / WAV / M4A / FLAC / OGG`）。
+  - 桌面端内置 `/__music_lookup`（Apple iTunes CN + LRCLIB 公开词库）与浏览器端 Web Audio API 声学特征分析（波形渲染、估算 BPM、能量与音色亮度），转译为透明的「音画通感配方卡」，兼容 MiniMax、DeepSeek、Qwen、豆包、OpenAI、OpenRouter、Gemini 等任意语言模型。
+  - 每次生成两套方案：**「🎨 克制调色版」**（严守原图主体与结构）与 **「🎬 意境重塑版」**（MV 电影级氛围），并可一键「⭐ 存为我的 DIY 预设」。
+- **⭐ 我的 DIY 预设工坊**：
+  - 支持手动创建 / 编辑 / 删除个人预设、隐藏或恢复内置预设、导入/导出 `.json` 预设包分享给他人。
+  - **✦ AI 搜热梗一键造预设**：输入任何新流行视觉词汇（如「撕拉片质感」「梦核千禧」），可配合可选的博查（Bocha）或 Tavily 联网搜索 + 任意大模型一键生成配色、改图/文生图词与叠图后缀。
+- **🔄 内置一键自动更新器**：基于 GitHub Releases（`SkylarXenophonXun/DaiXiu`）自动检查新版本、支持 `.exe` / `.zip` 发布包及可选下载镜像前缀，校验并重启替换为新版 `DaiXiu.exe`，同时完整保留本地所有 API 密钥、DIY 预设与历史记录。
+- **💰 双轨账户余额与本地账本**：对 DeepSeek、硅基流动、OpenRouter、Kimi 及主流 OneAPI/NewAPI 中转站直接查询真实余额；对未开放查余接口的厂商支持 3 秒校准初始余额并按次自动扣减，附带一键直达官网账单页入口。
 
 ---
 
-## 快速开始
+## 支持的图像与语言模型协议
 
-### 方式一：直接下载桌面版（推荐，Windows 零跨域）
-1. 前往本仓库 **Releases** 下载最新版 `DaiXiu.exe`；
-2. 双击运行，点击右上角 **设置** 填入任意供应商的 API Key 即可开画。
-> 提示：若在 `DaiXiu.exe` 同级目录放置 `daixiu-custom.html`，启动时会自动优先加载该文件，方便本地自定义微调界面。
+- **MiniMax H3-Image**（`/v1/image_generation`，支持最多 16 张图融合参考）
+- **Google Gemini 原生图像**（`generateContent`，如 Gemini Image 系列）
+- **OpenAI Image / 兼容中转站**（`/v1/images/generations` & `/v1/images/edits`）
+- **OpenAI Chat Vision / 混元 / 多模态出图格式**（`/v1/chat/completions`）
 
-### 方式二：从源码运行或自行打包
+---
+
+## 本地运行与打包（Windows）
+
 ```bash
-git clone https://github.com/<your-username>/DaiXiu.git
-cd DaiXiu
 pip install -r requirements.txt
-
-# 直接运行桌面窗口
 python app.py
-
-# 或运行一键脚本生成单文件 dist/DaiXiu.exe
-build.bat
 ```
 
-### 方式三：纯网页单文件体验
-直接用 Chrome / Edge 双击打开 [daixiu.html](daixiu.html)（注：部分未开放前端 CORS 跨域头的云厂商官方接口请使用桌面版 `DaiXiu.exe`）。
+使用 PyInstaller 打包为单文件 `DaiXiu.exe`：
+
+```bash
+build.bat
+# 或手动执行：
+python -m PyInstaller --noconfirm --clean DaiXiu.spec
+```
+
+> 安全说明：所有 API Key、DIY 预设与本地图库历史均只保存在用户本机浏览器 / WebView2 存储中，不包含任何预置或硬编码密钥。
 
 ---
 
-## 隐私与安全声明
+## License
 
-- 本项目**不包含任何硬编码密钥**，不设任何远端统计或中间服务器。
-- 所有 API Key 仅保存在用户本机浏览器 / WebView2 存储中；历史作品仅保存在本地 IndexedDB。
-- 导出配置时支持「脱敏导出（不含密钥）」，方便分享模型配置给朋友。
-
----
-
-## 开源协议
-
-基于 [MIT License](LICENSE) 开源。
+[MIT](LICENSE)

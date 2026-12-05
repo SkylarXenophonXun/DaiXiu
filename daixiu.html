@@ -217,30 +217,31 @@
      Floating Top Dock (3 Detached Islands)
      ===================================================== */
   .top-dock {
-    display: grid;
-    grid-template-columns: 1fr auto 1fr;
+    display: flex;
     align-items: center;
-    gap: 12px;
+    justify-content: space-between;
+    gap: 10px;
     flex: none;
     z-index: 40;
+    min-width: 0;
   }
   .island {
     height: 48px; border-radius: 999px;
     display: inline-flex; align-items: center;
     padding: 4px;
   }
-  .island-left { justify-self: start; padding: 4px 14px 4px 6px; gap: 10px; cursor: default; }
-  .island-center { justify-self: center; padding: 4px 6px; gap: 8px; }
+  .island-left { flex: none; padding: 4px 14px 4px 6px; gap: 10px; cursor: default; }
+  .island-center { flex: 0 1 auto; min-width: 0; padding: 4px 6px; gap: 8px; }
   .dock-right-cluster {
-    justify-self: end;
+    flex: none;
     display: inline-flex;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
   }
-  .island-right { padding: 4px 6px; gap: 4px; }
-  .island-win { padding: 4px 5px; gap: 3px; flex: none; }
+  .island-right { padding: 4px 6px; gap: 3px; flex: none; }
+  .island-win { padding: 4px 5px; gap: 2px; flex: none; }
   .win-btn {
-    width: 36px; height: 36px; padding: 0; border-radius: 50%;
+    width: 34px; height: 34px; padding: 0; border-radius: 50%;
     border: 1px solid transparent; background: transparent; color: var(--text-2);
     display: inline-grid; place-items: center; flex: none;
     transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
@@ -332,11 +333,17 @@
 
   /* Toolbar Icon/Action Pills */
   .dock-btn {
-    height: 36px; padding: 0 11px; border-radius: 999px;
+    height: 36px; padding: 0 10px; border-radius: 999px;
     border: 1px solid transparent; background: transparent;
-    display: inline-flex; align-items: center; gap: 6px;
+    display: inline-flex; align-items: center; gap: 5px;
     font-size: 12px; font-weight: 500; color: var(--text-2);
+    white-space: nowrap; flex: none;
     transition: all 0.16s var(--ease-spring);
+  }
+  @media (max-width: 1280px) {
+    .dock-btn .hide-md { display: none; }
+    .dock-btn:not(.icon-only) { padding: 0 9px; }
+    .model-trigger { max-width: 220px; }
   }
   .dock-btn:hover { background: var(--glass-well-hover); color: var(--text-1); border-color: var(--rim); }
   .dock-btn.active { background: var(--accent-soft); color: var(--accent); border-color: rgba(10,132,255,0.28); }

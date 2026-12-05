@@ -1199,131 +1199,152 @@ def _setup_win32_frameless_snap() -> None:
     global _win_subclass_ref
     if os.name != "nt":
         return
-    hwnd = _get_window_hwnd()
-    if not hwnd:
+    if _active_window is None or getattr(_active_window, "native", None) is None:
         return
+    form = _active_window.native
+
+    def _apply() -> None:
+        global _win_subclass_ref
+        hwnd = _get_window_hwnd()
+        if not hwnd:
+            return
+        try:
+            user32 = ctypes.windll.user32
+            dwmapi = ctypes.windll.dwmapi
+            comctl32 = ctypes.windll.comctl32
+
+            is_64 = ctypes.sizeof(ctypes.c_void_p) == 8
+            LONG_PTR = ctypes.c_longlong if is_64 else ctypes.c_long
+            UINT_PTR = ctypes.c_ulonglong if is_64 else ctypes.c_ulong
+            LRESULT = LONG_PTR
+
+            get_window_long = user32.GetWindowLongPtrW if is_64 else user32.GetWindowLongW
+            set_window_long = user32.SetWindowLongPtrW if is_64 else user32.SetWindowLongW
+            get_window_long.argtypes = [wintypes.HWND, ctypes.c_int]
+            get_window_long.restype = LONG_PTR
+            set_window_long.argtypes = [wintypes.HWND, ctypes.c_int, LONG_PTR]
+            set_window_long.restype = LONG_PTR
+
+            class MARGINS(ctypes.Structure):
+                _fields_ = [
+                    ("cxLeftWidth", ctypes.c_int),
+                    ("cxRightWidth", ctypes.c_int),
+                    ("cyTopHeight", ctypes.c_int),
+                    ("cyBottomHeight", ctypes.c_int),
+                ]
+
+            class NCCALCSIZE_PARAMS(ctypes.Structure):
+                _fields_ = [("rgrc", wintypes.RECT * 3), ("lppos", ctypes.c_void_p)]
+
+            SUBCLASSPROC = ctypes.WINFUNCTYPE(
+                LRESULT,
+                wintypes.HWND,
+                wintypes.UINT,
+                wintypes.WPARAM,
+                wintypes.LPARAM,
+                UINT_PTR,
+                UINT_PTR,
+            )
+
+            comctl32.SetWindowSubclass.argtypes = [wintypes.HWND, SUBCLASSPROC, UINT_PTR, UINT_PTR]
+            comctl32.SetWindowSubclass.restype = wintypes.BOOL
+            comctl32.RemoveWindowSubclass.argtypes = [wintypes.HWND, SUBCLASSPROC, UINT_PTR]
+            comctl32.RemoveWindowSubclass.restype = wintypes.BOOL
+            comctl32.DefSubclassProc.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
+            comctl32.DefSubclassProc.restype = LRESULT
+
+            WM_NCDESTROY = 0x0082
+            WM_NCCALCSIZE = 0x0083
+            WM_NCHITTEST = 0x0084
+            SM_CXSIZEFRAME = 32
+            SM_CYSIZEFRAME = 33
+            SM_CXPADDEDBORDER = 92
+
+            def _wnd_proc(w_hwnd, msg, wparam, lparam, uid, ref_data):
+                if msg == WM_NCCALCSIZE and wparam:
+                    if user32.IsZoomed(w_hwnd):
+                        params = ctypes.cast(lparam, ctypes.POINTER(NCCALCSIZE_PARAMS)).contents
+                        pad = user32.GetSystemMetrics(SM_CXPADDEDBORDER)
+                        fx = user32.GetSystemMetrics(SM_CXSIZEFRAME) + pad
+                        fy = user32.GetSystemMetrics(SM_CYSIZEFRAME) + pad
+                        params.rgrc[0].left += fx
+                        params.rgrc[0].top += fy
+                        params.rgrc[0].right -= fx
+                        params.rgrc[0].bottom -= fy
+                    return 0
+                if msg == WM_NCHITTEST and not user32.IsZoomed(w_hwnd):
+                    x = ctypes.c_short(lparam & 0xFFFF).value
+                    y = ctypes.c_short((lparam >> 16) & 0xFFFF).value
+                    rect = wintypes.RECT()
+                    if user32.GetWindowRect(w_hwnd, ctypes.byref(rect)):
+                        b = 6
+                        on_l = x < rect.left + b
+                        on_r = x >= rect.right - b
+                        on_t = y < rect.top + b
+                        on_b = y >= rect.bottom - b
+                        if on_t and on_l:
+                            return 13  # HTTOPLEFT
+                        if on_t and on_r:
+                            return 14  # HTTOPRIGHT
+                        if on_b and on_l:
+                            return 16  # HTBOTTOMLEFT
+                        if on_b and on_r:
+                            return 17  # HTBOTTOMRIGHT
+                        if on_l:
+                            return 10  # HTLEFT
+                        if on_r:
+                            return 11  # HTRIGHT
+                        if on_t:
+                            return 12  # HTTOP
+                        if on_b:
+                            return 15  # HTBOTTOM
+                if msg == WM_NCDESTROY:
+                    try:
+                        comctl32.RemoveWindowSubclass(w_hwnd, _win_subclass_ref, 1)
+                    except Exception:
+                        pass
+                return comctl32.DefSubclassProc(w_hwnd, msg, wparam, lparam)
+
+            h = wintypes.HWND(hwnd)
+            _win_subclass_ref = SUBCLASSPROC(_wnd_proc)
+            ok = bool(comctl32.SetWindowSubclass(h, _win_subclass_ref, 1, 0))
+
+            GWL_STYLE = -16
+            WS_CAPTION = 0x00C00000
+            WS_THICKFRAME = 0x00040000
+            WS_MINIMIZEBOX = 0x00020000
+            WS_MAXIMIZEBOX = 0x00010000
+            WS_SYSMENU = 0x00080000
+
+            style = int(get_window_long(h, GWL_STYLE))
+            style &= ~WS_CAPTION
+            if ok:
+                style |= WS_THICKFRAME | WS_MINIMIZEBOX | WS_MAXIMIZEBOX | WS_SYSMENU
+            else:
+                style |= WS_MINIMIZEBOX | WS_MAXIMIZEBOX
+            set_window_long(h, GWL_STYLE, style)
+
+            # Dark mode DWM attribute + Windows 11 native rounded corners & drop shadow
+            dark_val = ctypes.c_int(1)
+            dwmapi.DwmSetWindowAttribute(h, 20, ctypes.byref(dark_val), ctypes.sizeof(dark_val))
+            corner_pref = ctypes.c_int(2)
+            dwmapi.DwmSetWindowAttribute(h, 33, ctypes.byref(corner_pref), ctypes.sizeof(corner_pref))
+            margins = MARGINS(0, 0, 1, 0)
+            dwmapi.DwmExtendFrameIntoClientArea(h, ctypes.byref(margins))
+
+            SWP_FLAGS = 0x0020 | 0x0002 | 0x0001 | 0x0004 | 0x0010
+            user32.SetWindowPos(h, 0, 0, 0, 0, 0, SWP_FLAGS)
+        except Exception:
+            pass
+
     try:
-        user32 = ctypes.windll.user32
-        dwmapi = ctypes.windll.dwmapi
-        comctl32 = ctypes.windll.comctl32
-
-        is_64 = ctypes.sizeof(ctypes.c_void_p) == 8
-        LONG_PTR = ctypes.c_longlong if is_64 else ctypes.c_long
-        UINT_PTR = ctypes.c_ulonglong if is_64 else ctypes.c_ulong
-        LRESULT = LONG_PTR
-
-        get_window_long = user32.GetWindowLongPtrW if is_64 else user32.GetWindowLongW
-        set_window_long = user32.SetWindowLongPtrW if is_64 else user32.SetWindowLongW
-        get_window_long.argtypes = [wintypes.HWND, ctypes.c_int]
-        get_window_long.restype = LONG_PTR
-        set_window_long.argtypes = [wintypes.HWND, ctypes.c_int, LONG_PTR]
-        set_window_long.restype = LONG_PTR
-
-        GWL_STYLE = -16
-        WS_CAPTION = 0x00C00000
-        WS_THICKFRAME = 0x00040000
-        WS_MINIMIZEBOX = 0x00020000
-        WS_MAXIMIZEBOX = 0x00010000
-        WS_SYSMENU = 0x00080000
-
-        h = wintypes.HWND(hwnd)
-        style = int(get_window_long(h, GWL_STYLE))
-        style |= WS_CAPTION | WS_THICKFRAME | WS_MINIMIZEBOX | WS_MAXIMIZEBOX | WS_SYSMENU
-        set_window_long(h, GWL_STYLE, style)
-
-        class MARGINS(ctypes.Structure):
-            _fields_ = [
-                ("cxLeftWidth", ctypes.c_int),
-                ("cxRightWidth", ctypes.c_int),
-                ("cyTopHeight", ctypes.c_int),
-                ("cyBottomHeight", ctypes.c_int),
-            ]
-
-        class NCCALCSIZE_PARAMS(ctypes.Structure):
-            _fields_ = [("rgrc", wintypes.RECT * 3), ("lppos", ctypes.c_void_p)]
-
-        SUBCLASSPROC = ctypes.WINFUNCTYPE(
-            LRESULT,
-            wintypes.HWND,
-            wintypes.UINT,
-            wintypes.WPARAM,
-            wintypes.LPARAM,
-            UINT_PTR,
-            UINT_PTR,
-        )
-
-        comctl32.SetWindowSubclass.argtypes = [wintypes.HWND, SUBCLASSPROC, UINT_PTR, UINT_PTR]
-        comctl32.SetWindowSubclass.restype = wintypes.BOOL
-        comctl32.RemoveWindowSubclass.argtypes = [wintypes.HWND, SUBCLASSPROC, UINT_PTR]
-        comctl32.RemoveWindowSubclass.restype = wintypes.BOOL
-        comctl32.DefSubclassProc.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
-        comctl32.DefSubclassProc.restype = LRESULT
-
-        WM_NCDESTROY = 0x0082
-        WM_NCCALCSIZE = 0x0083
-        WM_NCHITTEST = 0x0084
-        SM_CXSIZEFRAME = 32
-        SM_CYSIZEFRAME = 33
-        SM_CXPADDEDBORDER = 92
-
-        def _wnd_proc(w_hwnd, msg, wparam, lparam, uid, ref_data):
-            if msg == WM_NCCALCSIZE and wparam:
-                if user32.IsZoomed(w_hwnd):
-                    params = ctypes.cast(lparam, ctypes.POINTER(NCCALCSIZE_PARAMS)).contents
-                    pad = user32.GetSystemMetrics(SM_CXPADDEDBORDER)
-                    fx = user32.GetSystemMetrics(SM_CXSIZEFRAME) + pad
-                    fy = user32.GetSystemMetrics(SM_CYSIZEFRAME) + pad
-                    params.rgrc[0].left += fx
-                    params.rgrc[0].top += fy
-                    params.rgrc[0].right -= fx
-                    params.rgrc[0].bottom -= fy
-                return 0
-            if msg == WM_NCHITTEST and not user32.IsZoomed(w_hwnd):
-                x = ctypes.c_short(lparam & 0xFFFF).value
-                y = ctypes.c_short((lparam >> 16) & 0xFFFF).value
-                rect = wintypes.RECT()
-                if user32.GetWindowRect(w_hwnd, ctypes.byref(rect)):
-                    b = 6
-                    on_l = x < rect.left + b
-                    on_r = x >= rect.right - b
-                    on_t = y < rect.top + b
-                    on_b = y >= rect.bottom - b
-                    if on_t and on_l:
-                        return 13  # HTTOPLEFT
-                    if on_t and on_r:
-                        return 14  # HTTOPRIGHT
-                    if on_b and on_l:
-                        return 16  # HTBOTTOMLEFT
-                    if on_b and on_r:
-                        return 17  # HTBOTTOMRIGHT
-                    if on_l:
-                        return 10  # HTLEFT
-                    if on_r:
-                        return 11  # HTRIGHT
-                    if on_t:
-                        return 12  # HTTOP
-                    if on_b:
-                        return 15  # HTBOTTOM
-            if msg == WM_NCDESTROY:
-                try:
-                    comctl32.RemoveWindowSubclass(w_hwnd, _win_subclass_ref, 1)
-                except Exception:
-                    pass
-            return comctl32.DefSubclassProc(w_hwnd, msg, wparam, lparam)
-
-        _win_subclass_ref = SUBCLASSPROC(_wnd_proc)
-        comctl32.SetWindowSubclass(h, _win_subclass_ref, 1, 0)
-
-        # Windows 11 native rounded corners (DWMWCP_ROUND = 2) & drop shadow
-        corner_pref = ctypes.c_int(2)
-        dwmapi.DwmSetWindowAttribute(h, 33, ctypes.byref(corner_pref), ctypes.sizeof(corner_pref))
-        margins = MARGINS(0, 0, 1, 0)
-        dwmapi.DwmExtendFrameIntoClientArea(h, ctypes.byref(margins))
-
-        SWP_FLAGS = 0x0020 | 0x0002 | 0x0001 | 0x0004 | 0x0010
-        user32.SetWindowPos(h, 0, 0, 0, 0, 0, SWP_FLAGS)
+        if getattr(form, "InvokeRequired", False):
+            import System  # type: ignore
+            form.Invoke(System.Action(_apply))
+        else:
+            _apply()
     except Exception:
-        pass
+        _apply()
 
 
 def main() -> None:
